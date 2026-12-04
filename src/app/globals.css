@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+@plugin "daisyui" {
+  themes: sfc --default;
+}
+
+@plugin "daisyui/theme" {
+  name: 'sfc';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #f9f6f0;
+  --color-base-200: #f3ede1;
+  --color-base-300: #e5dccb;
+  --color-base-content: #292a26;
+
+  --color-primary: #173f38;
+  --color-primary-content: #ffffff;
+
+  --color-secondary: #244a68;
+  --color-secondary-content: #ffffff;
+
+  --color-accent: #c49a50;
+  --color-accent-content: #292a26;
+
+  --color-neutral: #292a26;
+  --color-neutral-content: #ffffff;
+
+  --color-info: #397a9b;
+  --color-success: #477b5b;
+  --color-warning: #c49a50;
+  --color-error: #a75a42;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+
+  --border: 1px;
+}
+
+@theme {
+  /* --font-display: "DM Serif Display", Georgia, serif;
+  --font-sans: "DM Sans", Arial, sans-serif; */
+
+  --font-display: var(--font-dm-serif);
+  --font-sans: var(--font-dm-sans);
+
+  --color-heritage-green: #173f38;
+  --color-heritage-gold: #c49a50;
+  --color-heritage-sand: #f3ede1;
+  --color-heritage-blue: #244a68;
+  --color-heritage-terracotta: #a75a42;
+  --color-heritage-charcoal: #292a26;
+
+  --container-content: 1280px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background: #f9f6f0;
+  color: #292a26;
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #c49a50;
+  color: #292a26;
+}
