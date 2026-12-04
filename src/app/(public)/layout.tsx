@@ -1,7 +1,7 @@
-
 import type { ReactNode } from "react";
 
 import { PublicHeader } from "@/components/public/header";
+import { PublicFooter } from "@/components/public/footer";
 
 export default function PublicLayout({
   children,
@@ -12,9 +12,11 @@ export default function PublicLayout({
     <>
       <PublicHeader />
 
-      <div className="min-h-[calc(100vh-72px)]">
+      <main className="min-h-[calc(100vh-72px)]">
         {children}
-      </div>
+      </main>
+
+      <PublicFooter />
     </>
   );
 }
