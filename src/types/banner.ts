@@ -1,25 +1,32 @@
+
 import type { MediaAsset } from "./content";
+
+export interface BannerCTA {
+  label: string;
+  href: string;
+  external?: boolean;
+}
 
 export interface Banner {
   id: string;
-  title: string;
-  subtitle: string;
 
-  desktopImage: MediaAsset;
+  title: string;
+  subtitle?: string;
+  description?: string;
+
+  image: MediaAsset;
   mobileImage?: MediaAsset;
 
-  ctaLabel?: string;
-  ctaUrl?: string;
+  cta?: BannerCTA;
 
-  alignment: "left" | "center" | "right";
-  overlayOpacity: number;
-
-  active: boolean;
+  enabled: boolean;
   order: number;
 
-  startsAt?: Date;
-  endsAt?: Date;
+  startsAt?: string;
+  endsAt?: string;
 
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  updatedBy: string;
 }

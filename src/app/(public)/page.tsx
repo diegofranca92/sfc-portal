@@ -2,6 +2,8 @@ import {
   HeroSection,
   AttractionsSection,
   CultureSection,
+  EventsSection,
+  HistorySection,
   ExploreCta,
 } from "@/components/public/home";
 
@@ -13,6 +15,10 @@ export default function HomePage() {
       <AttractionsSection />
 
       <CultureSection />
+
+      <EventsSection />
+
+      <HistorySection />
 
       <ExploreCta />
     </>

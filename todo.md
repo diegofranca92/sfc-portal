@@ -1,0 +1,3 @@
+### TODO
+
+Conversamos, falei varias verdades, sobre ter dado dinheiro a sinha, mainha, sobre os jogos de alva e joice, combinei de não fazer jogos com essas meninas, combinei com ela sobre nao falar das nossas vidas pra ninguem, nem amigas dela, nem familia, (toda vez que falei algo pra essas pessoas, me dei mal, voltou pra mim em algum momento), nem na parte da espiritualidade, deixei claro que vou tomar banho de ervas, vou continuar acendendo velas, e estudando sobre espiritualidade, mas perguntei se podia acender velas dentro de casa, ela disse que nao, mas deixei claro que por agora nao, mas voltaria a pedir a ela pra acender vela pra meu anjo da guarda.
