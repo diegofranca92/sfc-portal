@@ -1,8 +1,10 @@
+
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ContentDetail } from "@/components/public/content";
 import {
+  CULTURE_CONTENT,
   getCultureContent,
 } from "@/lib/data/portal-content";
 
@@ -10,6 +12,14 @@ interface CultureDetailPageProps {
   params: Promise<{
     slug: string;
   }>;
+}
+
+export function generateStaticParams() {
+  return CULTURE_CONTENT
+    .filter((item) => item.published)
+    .map((item) => ({
+      slug: item.slug,
+    }));
 }
 
 export async function generateMetadata({

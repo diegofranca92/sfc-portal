@@ -1,29 +1,17 @@
-export interface EventOccurrence {
-  id: string;
-  startsAt: string;
-  endsAt?: string;
-  location: string;
-  address?: string;
-  status: "scheduled" | "cancelled" | "postponed";
-}
 
-export interface PortalEvent {
-  id: string;
-  title: string;
-  slug: string;
-  category: string;
-  excerpt: string;
-  description: string;
-  coverImage: string;
-  organizer?: string;
-  occurrences: EventOccurrence[];
-  status: "draft" | "published" | "archived";
-  featured?: boolean;
-}
+import type {
+  PortalEvent,
+  EventOccurrence,
+} from "@/types/event";
+
+export type {
+  PortalEvent,
+  EventOccurrence,
+} from "@/types/event";
 
 export const EVENTS_CONTENT: PortalEvent[] = [];
 
-export function getEvent(slug: string) {
+export function getEvent(slug: string): PortalEvent | undefined {
   return EVENTS_CONTENT.find(
     (event) =>
       event.slug === slug &&
@@ -31,13 +19,15 @@ export function getEvent(slug: string) {
   );
 }
 
-export function getPublishedEvents() {
+export function getPublishedEvents(): PortalEvent[] {
   return EVENTS_CONTENT.filter(
     (event) => event.status === "published"
   );
 }
 
-export function getUpcomingOccurrences(event: PortalEvent) {
+export function getUpcomingOccurrences(
+  event: PortalEvent
+): EventOccurrence[] {
   const now = Date.now();
 
   return event.occurrences

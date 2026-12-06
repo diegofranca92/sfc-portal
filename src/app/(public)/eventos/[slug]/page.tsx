@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import {
 
 import { PageIntro } from "@/components/public/sections";
 import {
+  EVENTS_CONTENT,
   getEvent,
   getUpcomingOccurrences,
 } from "@/lib/data/events";
@@ -18,6 +20,20 @@ interface EventDetailPageProps {
   params: Promise<{
     slug: string;
   }>;
+}
+
+export function generateStaticParams() {
+  const publishedEvents = EVENTS_CONTENT.filter(
+    (event) => event.status === "published"
+  );
+
+  if (publishedEvents.length === 0) {
+    return [{ slug: "__no-published-events__" }];
+  }
+
+  return publishedEvents.map((event) => ({
+    slug: event.slug,
+  }));
 }
 
 export async function generateMetadata({
@@ -64,7 +80,7 @@ export default async function EventDetailPage({
         eyebrow={event.category}
         title={event.title}
         description={event.excerpt}
-        image={event.coverImage}
+        image={event.coverImage.url}
         breadcrumb={[
           {
             label: "Eventos",

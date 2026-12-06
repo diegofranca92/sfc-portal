@@ -1,8 +1,10 @@
+
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ContentDetail } from "@/components/public/content";
 import {
+  TOURISM_CONTENT,
   getTourismContent,
 } from "@/lib/data/portal-content";
 
@@ -10,6 +12,14 @@ interface TourismDetailPageProps {
   params: Promise<{
     slug: string;
   }>;
+}
+
+export function generateStaticParams() {
+  return TOURISM_CONTENT
+    .filter((item) => item.published)
+    .map((item) => ({
+      slug: item.slug,
+    }));
 }
 
 export async function generateMetadata({
@@ -42,7 +52,9 @@ export default async function TourismDetailPage({
 
   const relatedItems = (item.relatedSlugs ?? [])
     .map((relatedSlug) => getTourismContent(relatedSlug))
-    .filter((related): related is NonNullable<typeof related> => !!related);
+    .filter(
+      (related): related is NonNullable<typeof related> => !!related
+    );
 
   return (
     <ContentDetail

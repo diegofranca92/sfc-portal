@@ -1,4 +1,5 @@
 
+import { Suspense } from "react";
 import Link from "next/link";
 
 import { DesktopNavigation } from "./desktop-navigation";
@@ -6,10 +7,8 @@ import { MobileNavigation } from "./mobile-navigation";
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-50 h-[72px] border-b border-base-300/70 bg-base-100/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 h-[72px] border-b border-base-300/70 bg-base-100">
       <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-5 sm:px-8 lg:px-10">
-
-        {/* Logo */}
         <Link
           href="/"
           aria-label="SFC — Página inicial"
@@ -24,12 +23,11 @@ export function PublicHeader() {
           </span>
         </Link>
 
-        {/* Desktop */}
-        <DesktopNavigation />
+        <Suspense fallback={null}>
+          <DesktopNavigation />
+        </Suspense>
 
-        {/* Mobile */}
         <MobileNavigation />
-
       </div>
     </header>
   );

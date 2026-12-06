@@ -1,8 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
 import { PUBLIC_NAVIGATION } from "@/lib/constants/site";
@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 
 export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
-  const pathname = usePathname();
 
   function closeMenu() {
     setIsOpen(false);
@@ -20,11 +19,12 @@ export function MobileNavigation() {
     if (!isOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+
     document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        closeMenu();
+        setIsOpen(false);
       }
     }
 
@@ -35,10 +35,6 @@ export function MobileNavigation() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen]);
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
 
   return (
     <>
@@ -51,8 +47,8 @@ export function MobileNavigation() {
         className={cn(
           "btn btn-square border-0 lg:hidden",
           isOpen
-            ? "bg-[#173F38] text-white hover:bg-[#244A68]"
-            : "bg-transparent text-[#173F38] hover:bg-[#173F38]/10"
+            ? "bg-primary text-primary-content hover:bg-secondary"
+            : "bg-transparent text-primary hover:bg-primary/10"
         )}
       >
         {isOpen ? (
@@ -83,48 +79,29 @@ export function MobileNavigation() {
               aria-label="Navegação mobile"
               className="flex flex-col"
             >
-              {PUBLIC_NAVIGATION.map((item, index) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={closeMenu}
-                    className={cn(
-                      "flex min-h-[64px] items-center justify-between border-b border-[#173F38]/15 py-4 transition-colors",
-                      isActive
-                        ? "text-[#173F38]"
-                        : "text-[#292A26] hover:text-[#173F38]"
-                    )}
-                  >
-                    <span className="flex items-center gap-4">
-                      <span className="w-5 text-[10px] font-semibold text-[#A75A42]">
-                        0{index + 1}
-                      </span>
-
-                      <span className="font-display text-2xl">
-                        {item.label}
-                      </span>
+              {PUBLIC_NAVIGATION.map((item, index) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMenu}
+                  className="flex min-h-[64px] items-center justify-between border-b border-[#173F38]/15 py-4 text-[#292A26] transition-colors hover:text-[#173F38]"
+                >
+                  <span className="flex items-center gap-4">
+                    <span className="w-5 text-[10px] font-semibold text-[#A75A42]">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
 
-                    <ArrowUpRight
-                      size={19}
-                      className={cn(
-                        "shrink-0 transition-all",
-                        isActive
-                          ? "translate-x-0 opacity-100"
-                          : "-translate-x-1 opacity-35"
-                      )}
-                    />
-                  </Link>
-                );
-              })}
+                    <span className="font-display text-2xl">
+                      {item.label}
+                    </span>
+                  </span>
+
+                  <ArrowUpRight
+                    size={19}
+                    className="shrink-0 -translate-x-1 opacity-35 transition-all group-hover:translate-x-0 group-hover:opacity-100"
+                  />
+                </Link>
+              ))}
             </nav>
 
             <div className="mt-auto border-t border-[#173F38]/15 pt-7">

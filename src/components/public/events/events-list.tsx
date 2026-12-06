@@ -1,6 +1,7 @@
-import { CalendarDays, Clock3 } from "lucide-react";
 
-import type { PortalEvent } from "@/lib/data/events";
+import Link from "next/link";
+import { CalendarDays } from "lucide-react";
+import type { PortalEvent } from "@/types/event";
 import { EventCard } from "./event-card";
 
 interface EventsListProps {
@@ -8,15 +9,11 @@ interface EventsListProps {
 }
 
 export function EventsList({ events }: EventsListProps) {
-  const now = Date.now();
-
   const upcomingEvents = events
     .flatMap((event) =>
       event.occurrences
         .filter(
-          (occurrence) =>
-            occurrence.status === "scheduled" &&
-            new Date(occurrence.startsAt).getTime() >= now
+          (occurrence) => occurrence.status === "scheduled"
         )
         .map((occurrence) => ({
           event,
@@ -31,47 +28,38 @@ export function EventsList({ events }: EventsListProps) {
 
   if (upcomingEvents.length === 0) {
     return (
-      <div className="flex min-h-[360px] flex-col items-center justify-center border border-dashed border-[#173F38]/20 bg-white px-6 py-12 text-center">
-        <div className="flex size-16 items-center justify-center rounded-full bg-[#F3EDE1] text-[#173F38]">
-          <CalendarDays size={28} strokeWidth={1.4} />
+      <section className="mx-auto flex max-w-2xl flex-col items-center px-6 py-24 text-center">
+        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <CalendarDays size={30} />
         </div>
 
-        <span className="mt-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#A75A42]">
+        <span className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-heritage-gold">
           Agenda cultural
         </span>
 
-        <h2 className="mt-3 font-display text-3xl text-[#173F38]">
-          Novas experiências em breve.
+        <h2 className="font-display text-3xl text-primary sm:text-4xl">
+          Nenhum evento programado
         </h2>
 
-        <p className="mt-4 max-w-md text-sm leading-7 text-[#292A26]/60">
-          Ainda não há eventos futuros publicados. Em breve,
-          este espaço reunirá a programação cultural, as
-          celebrações e os encontros de São Francisco do Conde.
+        <p className="mt-4 leading-7 text-base-content/65">
+          Estamos preparando nossa agenda. Em breve você encontrará
+          aqui eventos, celebrações e manifestações culturais de
+          São Francisco do Conde.
         </p>
-      </div>
+
+        <Link
+          href="/cultura"
+          className="btn btn-primary mt-8"
+        >
+          Conheça nossa cultura
+        </Link>
+      </section>
     );
   }
 
   return (
-    <div>
-      <div className="mb-8 flex items-center justify-between gap-4">
-        <p className="text-sm text-[#292A26]/60">
-          <strong className="text-[#173F38]">
-            {upcomingEvents.length}
-          </strong>{" "}
-          {upcomingEvents.length === 1
-            ? "próxima ocorrência"
-            : "próximas ocorrências"}
-        </p>
-
-        <span className="inline-flex items-center gap-2 text-xs text-[#292A26]/50">
-          <Clock3 size={14} />
-          Agenda futura
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-6">
+    <section className="mx-auto max-w-content px-6 py-16">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {upcomingEvents.map(({ event, occurrence }) => (
           <EventCard
             key={`${event.id}-${occurrence.id}`}
@@ -80,6 +68,6 @@ export function EventsList({ events }: EventsListProps) {
           />
         ))}
       </div>
-    </div>
+    </section>
   );
 }
