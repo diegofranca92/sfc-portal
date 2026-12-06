@@ -39,3 +39,4 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+sfc-portal-ff5a8-firebase-adminsdk-fbsvc-f7b45b132a.json

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import { SectionHeading } from "@/components/public/sections";
+import { getHomepageData } from "@/lib/data/queries";
 
-const CULTURE_ITEMS = [
+const FALLBACK_ITEMS = [
   {
     number: "01",
     title: "Manifestações populares",
@@ -25,15 +26,25 @@ const CULTURE_ITEMS = [
 ];
 
 export function CultureSection() {
+  const { culture } = getHomepageData();
+
+  const cultureItems =
+    culture.length > 0
+      ? culture.slice(0, 3).map((group, index) => ({
+          number: String(index + 1).padStart(2, "0"),
+          title: group.title,
+          description:
+            group.excerpt || group.description,
+        }))
+      : FALLBACK_ITEMS;
+
   return (
     <section className="overflow-hidden bg-heritage-sand py-20 sm:py-28">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
         <div className="flex flex-col gap-14 lg:flex-row lg:items-center lg:gap-20">
           {/* Imagem */}
           <div className="relative w-full lg:w-[52%]">
-            <div
-              className="relative aspect-[4/5] overflow-hidden bg-primary sm:aspect-[5/4] lg:aspect-[4/5]"
-            >
+            <div className="relative aspect-[4/5] overflow-hidden bg-primary sm:aspect-[5/4] lg:aspect-[4/5]">
               <div
                 className="absolute inset-0 bg-cover bg-center"
                 style={{
@@ -55,6 +66,7 @@ export function CultureSection() {
               <span className="font-display text-3xl text-accent">
                 SFC
               </span>
+
               <p className="mt-1 text-[9px] uppercase tracking-[0.18em] text-white/65">
                 Identidade e pertencimento
               </p>
@@ -70,7 +82,7 @@ export function CultureSection() {
             />
 
             <div className="mt-10 divide-y divide-primary/15 border-y border-primary/15">
-              {CULTURE_ITEMS.map((item) => (
+              {cultureItems.map((item) => (
                 <div
                   key={item.number}
                   className="flex gap-5 py-6"
@@ -97,6 +109,7 @@ export function CultureSection() {
               className="group mt-8 inline-flex items-center gap-3 text-sm font-semibold text-primary"
             >
               Conheça nossa cultura
+
               <span className="flex size-9 items-center justify-center rounded-full border border-primary/25 transition-all group-hover:border-primary group-hover:bg-primary group-hover:text-white">
                 <ArrowUpRight size={17} />
               </span>

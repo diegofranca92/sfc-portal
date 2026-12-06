@@ -1,9 +1,11 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Landmark } from "lucide-react";
 
 import { PageIntro } from "@/components/public/sections";
 import { HistorySection } from "@/components/public/history";
+import { getHistoryPageData } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "História e patrimônio",
@@ -11,38 +13,9 @@ export const metadata: Metadata = {
     "Conheça a história, a memória, o patrimônio e a formação cultural de São Francisco do Conde, no Recôncavo Baiano.",
 };
 
-const HISTORY_SECTIONS = [
-  {
-    number: "01",
-    eyebrow: "Território e formação",
-    title: "Uma história conectada à Baía de Todos-os-Santos.",
-    description:
-      "A formação de São Francisco do Conde está ligada à história do Recôncavo Baiano e à relação entre território, águas, atividades econômicas e comunidades. Compreender essa trajetória exige olhar para além das edificações: é preciso considerar também as pessoas e os modos de vida que construíram o município.",
-    image: "/images/history/territorio.jpg",
-    imageAlt: "Paisagem do território de São Francisco do Conde",
-  },
-  {
-    number: "02",
-    eyebrow: "Trabalho e resistência",
-    title: "Memórias que precisam ser contadas em sua complexidade.",
-    description:
-      "A história regional também é marcada pela economia dos engenhos, pela escravização de populações africanas e afro-brasileiras, pelas desigualdades e pelas diferentes formas de resistência. Contar essa história exige reconhecer a violência do passado e, ao mesmo tempo, a contribuição, a agência e os saberes das populações que construíram o Recôncavo.",
-    image: "/images/history/memoria.jpg",
-    imageAlt: "Registro histórico ou paisagem relacionada à memória local",
-    reverse: true,
-  },
-  {
-    number: "03",
-    eyebrow: "Patrimônio e memória viva",
-    title: "O patrimônio não está apenas nas construções.",
-    description:
-      "Igrejas, sobrados, antigas estruturas produtivas, paisagens, manifestações culturais, conhecimentos tradicionais e memórias comunitárias compõem diferentes dimensões do patrimônio. Preservar essa riqueza também significa ouvir quem mantém essas referências vivas no cotidiano.",
-    image: "/images/history/patrimonio.jpg",
-    imageAlt: "Edificação ou patrimônio histórico de São Francisco do Conde",
-  },
-];
-
 export default function HistoryPage() {
+  const { sections } = getHistoryPageData();
+
   return (
     <>
       <PageIntro
@@ -88,7 +61,7 @@ export default function HistoryPage() {
       {/* Conteúdo editorial */}
       <div className="bg-[#F9F6F0]">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
-          {HISTORY_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <HistorySection
               key={section.number}
               {...section}
@@ -103,6 +76,7 @@ export default function HistoryPage() {
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 text-[#D8B879]">
               <Landmark size={20} />
+
               <span className="text-[10px] font-bold uppercase tracking-[0.2em]">
                 Patrimônio cultural
               </span>

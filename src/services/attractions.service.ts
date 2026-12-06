@@ -9,7 +9,7 @@ import {
   where,
 } from "firebase/firestore";
 
-import { adminDb } from "@/lib/firebase/admin";
+import { adminDb } from "@/lib/firebase/firebase-admin";
 import type { Attraction } from "@/types/attraction";
 
 export async function getFeaturedAttractions(

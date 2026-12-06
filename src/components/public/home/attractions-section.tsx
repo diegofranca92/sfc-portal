@@ -1,11 +1,34 @@
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { HOME_ATTRACTIONS } from "@/lib/data/home";
+import {
+  HOME_ATTRACTIONS,
+  type Attraction,
+} from "@/lib/data/home";
+
+import { getHomepageData } from "@/lib/data/queries";
 import { SectionHeading } from "@/components/public/sections";
 import { AttractionCard } from "./attraction-card";
 
 export function AttractionsSection() {
+  const { tourism } = getHomepageData();
+
+  const featuredAttractions: Attraction[] =
+    tourism.length > 0
+      ? tourism.slice(0, 3).map((item) => ({
+          title: item.title,
+          category: item.categoryLabel,
+          description: item.excerpt || item.description,
+          image: item.coverImage,
+          href: `/turismo/${item.slug}`,
+          location: item.location || item.address,
+          featured: item.featured,
+        }))
+      : HOME_ATTRACTIONS.filter(
+          (attraction) => attraction.featured !== false,
+        );
+
   return (
     <section
       id="atrativos"
@@ -32,9 +55,9 @@ export function AttractionsSection() {
         </div>
 
         <div className="mt-12 flex flex-col gap-9 sm:grid sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
-          {HOME_ATTRACTIONS.map((attraction, index) => (
+          {featuredAttractions.map((attraction, index) => (
             <AttractionCard
-              key={attraction.title}
+              key={attraction.href}
               attraction={attraction}
               index={index}
             />
