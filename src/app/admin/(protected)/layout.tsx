@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import Link from "next/link";
 import {
@@ -6,6 +5,7 @@ import {
   MapPin,
   CalendarDays,
   Users,
+  Image,
 } from "lucide-react";
 
 import { requireAdminSession } from "@/lib/auth/session";
@@ -63,6 +63,14 @@ async function ProtectedAdminContent({
             >
               <LayoutDashboard size={18} />
               Visão geral
+            </Link>
+
+            <Link
+              href="/admin/banners"
+              className="btn btn-ghost justify-start w-full"
+            >
+              <Image size={18} />
+              Banners
             </Link>
 
             <div className="btn btn-ghost justify-start w-full opacity-50 cursor-not-allowed">

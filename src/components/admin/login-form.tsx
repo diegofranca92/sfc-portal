@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -21,6 +20,8 @@ export function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (loading) return;
 
     setError("");
     setLoading(true);
@@ -76,7 +77,12 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      method="post"
+      autoComplete="on"
+      className="space-y-5"
+    >
       <div className="form-control">
         <label className="label" htmlFor="admin-email">
           <span className="label-text font-medium">
@@ -89,6 +95,7 @@ export function LoginForm() {
 
           <input
             id="admin-email"
+            name="email"
             type="email"
             className="grow"
             placeholder="seu@email.com"
@@ -96,7 +103,7 @@ export function LoginForm() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
-            disabled={loading}
+            readOnly={loading}
           />
         </label>
       </div>
@@ -113,6 +120,7 @@ export function LoginForm() {
 
           <input
             id="admin-password"
+            name="password"
             type="password"
             className="grow"
             placeholder="Sua senha"
@@ -120,7 +128,7 @@ export function LoginForm() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
-            disabled={loading}
+            readOnly={loading}
           />
         </label>
       </div>

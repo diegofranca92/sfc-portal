@@ -1,5 +1,12 @@
-
-import { LayoutDashboard, Image, MapPin, CalendarDays, Users } from "lucide-react";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  Image,
+  MapPin,
+  CalendarDays,
+  Users,
+  ArrowRight,
+} from "lucide-react";
 
 export default function AdminDashboardPage() {
   return (
@@ -20,12 +27,29 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Link
+          href="/admin/banners"
+          className="card bg-base-100 border border-base-300 hover:border-primary transition-colors"
+        >
+          <div className="card-body">
+            <Image size={25} className="text-primary" />
+
+            <h2 className="font-semibold mt-2">
+              Banners
+            </h2>
+
+            <p className="text-sm text-base-content/60">
+              Destaques da página inicial
+            </p>
+
+            <span className="text-sm text-primary flex items-center gap-2 mt-2">
+              Gerenciar
+              <ArrowRight size={15} />
+            </span>
+          </div>
+        </Link>
+
         {[
-          {
-            title: "Banners",
-            description: "Destaques da página inicial",
-            icon: Image,
-          },
           {
             title: "Atrativos turísticos",
             description: "Locais e experiências",
@@ -72,14 +96,21 @@ export default function AdminDashboardPage() {
       <div className="card bg-base-100 border border-base-300">
         <div className="card-body">
           <h2 className="text-lg font-semibold">
-            Próxima etapa: gerenciamento de banners
+            Gerenciamento da página inicial
           </h2>
 
           <p className="text-sm text-base-content/60">
-            A primeira integração com o Firestore será o cadastro,
-            edição, publicação e remoção dos banners da página inicial.
-            As imagens serão armazenadas pelo ImageKit.
+            Os banners são o primeiro conteúdo conectado ao Firestore.
+            A partir daqui, você poderá cadastrar imagens, configurar
+            chamadas e controlar a ordem de exibição.
           </p>
+
+          <div>
+            <Link href="/admin/banners" className="btn btn-primary btn-sm mt-2">
+              Gerenciar banners
+              <ArrowRight size={16} />
+            </Link>
+          </div>
         </div>
       </div>
     </div>
