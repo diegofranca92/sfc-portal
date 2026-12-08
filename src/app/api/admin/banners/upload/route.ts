@@ -1,27 +1,31 @@
+
 import { NextRequest, NextResponse } from "next/server";
 
 import { getApiAdmin } from "@/lib/auth/admin-api";
-
-export const runtime = "nodejs";
+import { deleteImageKitFileIfUnused } from "@/lib/media/imagekit";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
+function isSameOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+
+  return !origin || origin === request.nextUrl.origin;
+}
+
 export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Origem inválida." },
+      { status: 403 },
+    );
+  }
+
   const admin = await getApiAdmin();
 
   if (!admin) {
     return NextResponse.json(
       { error: "Não autorizado." },
       { status: 401 },
-    );
-  }
-
-  const origin = request.headers.get("origin");
-
-  if (origin && origin !== request.nextUrl.origin) {
-    return NextResponse.json(
-      { error: "Origem inválida." },
-      { status: 403 },
     );
   }
 
@@ -79,6 +83,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Basic ${credentials}`,
         },
         body: uploadData,
+        cache: "no-store",
       },
     );
 
@@ -107,6 +112,58 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { error: "Não foi possível enviar a imagem." },
+      { status: 500 },
+    );
+  }
+}
+
+/**
+ * Limpa um upload que não chegou a ser associado a um conteúdo.
+ * O serviço verifica novamente se o arquivo está em uso.
+ */
+export async function DELETE(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Origem inválida." },
+      { status: 403 },
+    );
+  }
+
+  const admin = await getApiAdmin();
+
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Não autorizado." },
+      { status: 401 },
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const fileId = body?.fileId;
+
+    if (
+      typeof fileId !== "string" ||
+      !fileId.trim() ||
+      fileId.length > 512
+    ) {
+      return NextResponse.json(
+        { error: "Identificador de arquivo inválido." },
+        { status: 400 },
+      );
+    }
+
+    const result = await deleteImageKitFileIfUnused(fileId);
+
+    return NextResponse.json({
+      success: true,
+      cleanup: result,
+    });
+  } catch (error) {
+    console.error("Erro ao limpar upload:", error);
+
+    return NextResponse.json(
+      { error: "Não foi possível limpar o arquivo enviado." },
       { status: 500 },
     );
   }

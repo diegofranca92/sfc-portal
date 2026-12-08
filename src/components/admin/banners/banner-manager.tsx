@@ -1,7 +1,12 @@
-
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   ImagePlus,
   Pencil,
@@ -16,13 +21,15 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-import type { Banner } from "@/types/banner";
+import type { Banner, BannerPlacement } from "@/types/banner";
 
 interface BannerForm {
   title: string;
   subtitle: string;
   description: string;
   image: Banner["image"] | null;
+  placement: BannerPlacement;
+  alignment: "left" | "center" | "right";
   enabled: boolean;
   order: number;
   startsAt: string;
@@ -37,6 +44,8 @@ const EMPTY_FORM: BannerForm = {
   subtitle: "",
   description: "",
   image: null,
+  placement: "home",
+  alignment: "left",
   enabled: true,
   order: 0,
   startsAt: "",
@@ -45,6 +54,19 @@ const EMPTY_FORM: BannerForm = {
   ctaHref: "",
   ctaExternal: false,
 };
+
+const PLACEMENT_LABELS: Record<BannerPlacement, string> = {
+  home: "Página inicial",
+  tourism: "Turismo",
+  culture: "Cultura",
+  events: "Eventos",
+};
+
+const ALIGNMENT_LABELS = {
+  left: "Texto à esquerda",
+  center: "Texto centralizado",
+  right: "Texto à direita",
+} as const;
 
 function toDateInput(value?: string) {
   if (!value) return "";
@@ -55,9 +77,7 @@ function toDateInput(value?: string) {
 
   const offset = date.getTimezoneOffset() * 60000;
 
-  return new Date(date.getTime() - offset)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function toISOString(value: string) {
@@ -69,6 +89,8 @@ export function BannerManager() {
   const [form, setForm] = useState<BannerForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -115,6 +137,11 @@ export function BannerManager() {
     setEditingId(null);
     setError("");
     setSuccess("");
+
+    // Limpa o valor físico do input, não apenas o estado do React.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   }
 
   function startEditing(banner: Banner) {
@@ -123,11 +150,17 @@ export function BannerManager() {
     setError("");
     setSuccess("");
 
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
     setForm({
       title: banner.title,
       subtitle: banner.subtitle ?? "",
       description: banner.description ?? "",
       image: banner.image,
+      placement: banner.placement ?? "home",
+      alignment: banner.alignment ?? "left",
       enabled: banner.enabled,
       order: banner.order,
       startsAt: toDateInput(banner.startsAt),
@@ -184,17 +217,23 @@ export function BannerManager() {
       (form.ctaLabel.trim() && !form.ctaHref.trim()) ||
       (!form.ctaLabel.trim() && form.ctaHref.trim())
     ) {
-      setError("Preencha o texto e o endereço do botão, ou deixe ambos vazios.");
+      setError(
+        "Preencha o texto e o endereço do botão, ou deixe ambos vazios.",
+      );
       return;
     }
 
     setSaving(true);
+
+    let uploadedFileId: string | null = null;
+    let documentSaved = false;
 
     try {
       let image = form.image;
 
       if (selectedFile) {
         image = await uploadImage(selectedFile);
+        uploadedFileId = image.fileId;
       }
 
       if (!image) {
@@ -209,6 +248,8 @@ export function BannerManager() {
           ...image,
           alt: form.title.trim(),
         },
+        placement: form.placement,
+        alignment: form.alignment,
         enabled: form.enabled,
         order: Number(form.order) || 0,
         startsAt: toISOString(form.startsAt),
@@ -241,6 +282,8 @@ export function BannerManager() {
         throw new Error(data.error || "Não foi possível salvar o banner.");
       }
 
+      documentSaved = true;
+
       setSuccess(
         editingId
           ? "Banner atualizado com sucesso."
@@ -256,6 +299,27 @@ export function BannerManager() {
           : "Não foi possível salvar o banner.",
       );
     } finally {
+      // Se houve upload, mas o documento não foi salvo,
+      // tentamos remover o arquivo recém-enviado.
+      if (uploadedFileId && !documentSaved) {
+        try {
+          await fetch("/api/admin/banners/upload", {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              fileId: uploadedFileId,
+            }),
+          });
+        } catch (cleanupError) {
+          console.error(
+            "Não foi possível limpar o upload temporário:",
+            cleanupError,
+          );
+        }
+      }
+
       setSaving(false);
     }
   }
@@ -271,10 +335,9 @@ export function BannerManager() {
     setSuccess("");
 
     try {
-      const response = await fetch(
-        `/api/admin/banners/${banner.id}`,
-        { method: "DELETE" },
-      );
+      const response = await fetch(`/api/admin/banners/${banner.id}`, {
+        method: "DELETE",
+      });
 
       const data = await response.json();
 
@@ -308,18 +371,16 @@ export function BannerManager() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm text-base-content/60 mb-2">
+          <p className="mb-2 text-sm text-base-content/60">
             Conteúdo da página inicial
           </p>
 
-          <h1 className="text-3xl font-bold">
-            Banners
-          </h1>
+          <h1 className="text-3xl font-bold">Banners</h1>
 
-          <p className="text-base-content/60 mt-2">
+          <p className="mt-2 text-base-content/60">
             Gerencie as imagens e chamadas principais do portal.
           </p>
         </div>
@@ -358,7 +419,7 @@ export function BannerManager() {
         </div>
       )}
 
-      <section className="card bg-base-100 border border-base-300">
+      <section className="card border border-base-300 bg-base-100">
         <div className="card-body">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -383,13 +444,11 @@ export function BannerManager() {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-6">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div className="form-control">
                 <label className="label" htmlFor="banner-title">
-                  <span className="label-text font-medium">
-                    Título *
-                  </span>
+                  <span className="label-text font-medium">Título *</span>
                 </label>
 
                 <input
@@ -406,9 +465,7 @@ export function BannerManager() {
 
               <div className="form-control">
                 <label className="label" htmlFor="banner-subtitle">
-                  <span className="label-text font-medium">
-                    Subtítulo
-                  </span>
+                  <span className="label-text font-medium">Subtítulo</span>
                 </label>
 
                 <input
@@ -425,9 +482,7 @@ export function BannerManager() {
 
             <div className="form-control">
               <label className="label" htmlFor="banner-description">
-                <span className="label-text font-medium">
-                  Descrição
-                </span>
+                <span className="label-text font-medium">Descrição</span>
               </label>
 
               <textarea
@@ -443,22 +498,82 @@ export function BannerManager() {
             </div>
 
             <div className="form-control">
+              <label className="label" htmlFor="banner-alignment">
+                <span className="label-text font-medium">
+                  Posição do conteúdo *
+                </span>
+              </label>
+
+              <select
+                id="banner-alignment"
+                className="select select-bordered w-full"
+                value={form.alignment}
+                onChange={(event) =>
+                  updateForm(
+                    "alignment",
+                    event.target.value as BannerForm["alignment"],
+                  )
+                }
+                required
+              >
+                <option value="left">Esquerda</option>
+                <option value="center">Centralizado</option>
+                <option value="right">Direita</option>
+              </select>
+
+              <p className="mt-2 text-xs text-base-content/60">
+                Define o alinhamento do título, subtítulo, descrição e botão
+                sobre a imagem.
+              </p>
+            </div>
+
+            <div className="form-control">
+              <label className="label" htmlFor="banner-placement">
+                <span className="label-text font-medium">
+                  Destino do banner *
+                </span>
+              </label>
+
+              <select
+                id="banner-placement"
+                className="select select-bordered w-full"
+                value={form.placement}
+                onChange={(event) =>
+                  updateForm(
+                    "placement",
+                    event.target.value as BannerPlacement,
+                  )
+                }
+                required
+              >
+                <option value="home">Página inicial</option>
+                <option value="tourism">Turismo</option>
+                <option value="culture">Cultura</option>
+                <option value="events">Eventos</option>
+              </select>
+
+              <p className="mt-2 text-xs text-base-content/60">
+                Define em qual página este banner poderá ser exibido.
+              </p>
+            </div>
+
+            <div className="form-control">
               <label className="label" htmlFor="banner-image">
                 <span className="label-text font-medium">
                   Imagem principal *
                 </span>
               </label>
 
-              <div className="border border-dashed border-base-300 rounded-xl p-4 space-y-4">
+              <div className="space-y-4 rounded-xl border border-dashed border-base-300 p-4">
                 {form.image && !selectedFile && (
                   <div className="relative max-w-xl">
                     <img
                       src={form.image.url}
                       alt={form.image.alt || form.title}
-                      className="w-full aspect-video object-cover rounded-lg"
+                      className="aspect-video w-full rounded-lg object-cover"
                     />
 
-                    <span className="badge badge-success absolute top-3 left-3">
+                    <span className="badge badge-success absolute left-3 top-3">
                       Imagem atual
                     </span>
                   </div>
@@ -467,10 +582,12 @@ export function BannerManager() {
                 {selectedFile && (
                   <div className="flex items-center gap-3">
                     <ImagePlus size={24} className="text-primary" />
+
                     <div className="min-w-0">
-                      <p className="font-medium truncate">
+                      <p className="truncate font-medium">
                         {selectedFile.name}
                       </p>
+
                       <p className="text-xs text-base-content/60">
                         {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                       </p>
@@ -479,6 +596,7 @@ export function BannerManager() {
                 )}
 
                 <input
+                  ref={fileInputRef}
                   id="banner-image"
                   type="file"
                   accept="image/*"
@@ -497,7 +615,7 @@ export function BannerManager() {
 
             <div className="divider">Botão de chamada para ação</div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div className="form-control">
                 <label className="label" htmlFor="banner-cta-label">
                   <span className="label-text font-medium">
@@ -552,7 +670,7 @@ export function BannerManager() {
 
             <div className="divider">Exibição e agendamento</div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="form-control">
                 <label className="label" htmlFor="banner-order">
                   <span className="label-text font-medium">
@@ -619,12 +737,10 @@ export function BannerManager() {
                 }
               />
 
-              <span className="label-text font-medium">
-                Banner ativo
-              </span>
+              <span className="label-text font-medium">Banner ativo</span>
             </label>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-3">
+            <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
               {isEditing && (
                 <button
                   type="button"
@@ -661,12 +777,11 @@ export function BannerManager() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold">
-              Banners cadastrados
-            </h2>
+            <h2 className="text-xl font-bold">Banners cadastrados</h2>
 
             <p className="text-sm text-base-content/60">
-              {banners.length} {banners.length === 1 ? "banner" : "banners"}
+              {banners.length}{" "}
+              {banners.length === 1 ? "banner" : "banners"}
             </p>
           </div>
 
@@ -686,102 +801,120 @@ export function BannerManager() {
             <span className="loading loading-spinner loading-lg text-primary" />
           </div>
         ) : banners.length === 0 ? (
-          <div className="card bg-base-100 border border-base-300">
-            <div className="card-body items-center text-center py-12">
+          <div className="card border border-base-300 bg-base-100">
+            <div className="card-body items-center py-12 text-center">
               <ImagePlus size={38} className="text-base-content/40" />
 
-              <h3 className="font-semibold text-lg">
+              <h3 className="text-lg font-semibold">
                 Nenhum banner cadastrado
               </h3>
 
               <p className="text-sm text-base-content/60">
-                Cadastre o primeiro destaque para a página inicial.
+                Cadastre o primeiro destaque para o portal.
               </p>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            {banners.map((banner) => (
-              <article
-                key={banner.id}
-                className="card bg-base-100 border border-base-300 overflow-hidden"
-              >
-                <div className="card-body p-4">
-                  <div className="flex flex-col sm:flex-row gap-4">
-                    <img
-                      src={banner.image.url}
-                      alt={banner.image.alt || banner.title}
-                      className="w-full sm:w-48 aspect-video object-cover rounded-lg bg-base-200"
-                    />
+            {banners.map((banner) => {
+              const placement = banner.placement ?? "home";
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className={`badge ${banner.enabled ? "badge-success" : "badge-ghost"}`}>
-                          {banner.enabled ? (
-                            <>
-                              <Eye size={12} />
-                              Ativo
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff size={12} />
-                              Inativo
-                            </>
-                          )}
-                        </span>
+              return (
+                <article
+                  key={banner.id}
+                  className="card overflow-hidden border border-base-300 bg-base-100"
+                >
+                  <div className="card-body p-4">
+                    <div className="flex flex-col gap-4 sm:flex-row">
+                      <img
+                        src={banner.image.url}
+                        alt={banner.image.alt || banner.title}
+                        className="aspect-video w-full rounded-lg bg-base-200 object-cover sm:w-48"
+                      />
 
-                        <span className="badge badge-outline">
-                          Ordem {banner.order}
-                        </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                          <span
+                            className={`badge ${
+                              banner.enabled
+                                ? "badge-success"
+                                : "badge-ghost"
+                            }`}
+                          >
+                            {banner.enabled ? (
+                              <>
+                                <Eye size={12} />
+                                Ativo
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff size={12} />
+                                Inativo
+                              </>
+                            )}
+                          </span>
+
+                          <span className="badge badge-outline">
+                            {PLACEMENT_LABELS[placement]}
+                          </span>
+
+                          <span className="badge badge-outline">
+                            Ordem {banner.order}
+                          </span>
+
+                          <span className="badge badge-outline">
+                            {ALIGNMENT_LABELS[banner.alignment ?? "left"]}
+                          </span>
+                        </div>
+
+                        <h3 className="text-lg font-bold">
+                          {banner.title}
+                        </h3>
+
+                        {banner.subtitle && (
+                          <p className="text-sm text-base-content/60">
+                            {banner.subtitle}
+                          </p>
+                        )}
+
+                        {banner.description && (
+                          <p className="mt-2 line-clamp-2 text-sm">
+                            {banner.description}
+                          </p>
+                        )}
+
+                        {banner.cta && (
+                          <p className="mt-2 flex items-center gap-1 text-xs text-base-content/60">
+                            <ExternalLink size={12} />
+                            {banner.cta.label}: {banner.cta.href}
+                          </p>
+                        )}
                       </div>
 
-                      <h3 className="font-bold text-lg">
-                        {banner.title}
-                      </h3>
+                      <div className="flex gap-2 sm:flex-col sm:justify-center">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => startEditing(banner)}
+                        >
+                          <Pencil size={15} />
+                          Editar
+                        </button>
 
-                      {banner.subtitle && (
-                        <p className="text-sm text-base-content/60">
-                          {banner.subtitle}
-                        </p>
-                      )}
-
-                      {banner.description && (
-                        <p className="text-sm mt-2 line-clamp-2">
-                          {banner.description}
-                        </p>
-                      )}
-
-                      {banner.cta && (
-                        <p className="text-xs text-base-content/60 mt-2 flex items-center gap-1">
-                          <ExternalLink size={12} />
-                          {banner.cta.label}: {banner.cta.href}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex sm:flex-col gap-2 sm:justify-center">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => startEditing(banner)}
-                      >
-                        <Pencil size={15} />
-                        Editar
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-error btn-outline"
-                        onClick={() => void handleDelete(banner)}
-                      >
-                        <Trash2 size={15} />
-                        Excluir
-                      </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-error btn-outline"
+                          onClick={() => void handleDelete(banner)}
+                        >
+                          <Trash2 size={15} />
+                          Excluir
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

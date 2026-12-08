@@ -1,3 +1,6 @@
+
+import { Suspense } from "react";
+
 import {
   HeroSection,
   AttractionsSection,
@@ -10,7 +13,13 @@ import {
 export default function HomePage() {
   return (
     <>
-      <HeroSection />
+      <Suspense
+        fallback={
+          <section className="min-h-[620px] bg-primary sm:min-h-[700px] lg:min-h-[760px]" />
+        }
+      >
+        <HeroSection />
+      </Suspense>
 
       <AttractionsSection />
 
