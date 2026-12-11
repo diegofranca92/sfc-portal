@@ -13,9 +13,13 @@ import type { PortalBannerSource } from "@/types/banner-view";
 
 interface HeroCarouselProps {
   banners: PortalBannerSource[];
+  autoplay: boolean;
 }
 
-export function HeroCarousel({ banners }: HeroCarouselProps) {
+export function HeroCarousel({
+  banners,
+  autoplay,
+}: HeroCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -24,14 +28,16 @@ export function HeroCarousel({ banners }: HeroCarouselProps) {
   const banner = banners[activeIndex];
 
   useEffect(() => {
-    if (!hasMultiple || paused) return;
+    if (!autoplay || !hasMultiple || paused) {
+      return;
+    }
 
     const interval = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % banners.length);
     }, 7000);
 
     return () => window.clearInterval(interval);
-  }, [banners.length, hasMultiple, paused]);
+  }, [autoplay, banners.length, hasMultiple, paused]);
 
   function showPrevious() {
     setActiveIndex(
@@ -61,7 +67,7 @@ export function HeroCarousel({ banners }: HeroCarouselProps) {
       id="top"
       aria-roledescription={hasMultiple ? "carousel" : undefined}
       aria-label="Destaques de São Francisco do Conde"
-      className="relative isolate flex min-h-[620px] items-center overflow-hidden bg-primary sm:min-h-[700px] lg:min-h-[760px]"
+      className="relative isolate flex h-[620px] items-center overflow-hidden bg-primary sm:h-[700px] lg:h-[760px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -211,7 +217,7 @@ export function HeroCarousel({ banners }: HeroCarouselProps) {
           </div>
         </div>
 
-        {/* Identificação do território — mantida do Hero original. */}
+        {/* Identificação do território. */}
         <div className="mt-20 flex items-end justify-between border-t border-white/20 pt-6">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/65">

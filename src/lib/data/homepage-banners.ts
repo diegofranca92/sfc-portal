@@ -64,3 +64,18 @@ export async function getHomepageBanners(): Promise<
     })
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
+
+export async function getHomepageAutoplay(): Promise<boolean> {
+  await connection();
+
+  const snapshot = await adminDb
+    .collection("settings")
+    .doc("homepage")
+    .get();
+
+  const data = snapshot.data();
+
+  return typeof data?.autoplay === "boolean"
+    ? data.autoplay
+    : true;
+}

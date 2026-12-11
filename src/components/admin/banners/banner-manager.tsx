@@ -19,6 +19,8 @@ import {
   EyeOff,
   ArrowUpDown,
   ExternalLink,
+  Play,
+  Pause,
 } from "lucide-react";
 
 import type { Banner, BannerPlacement } from "@/types/banner";
@@ -98,6 +100,11 @@ export function BannerManager() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Configuração global do carrossel da página inicial.
+  const [autoplay, setAutoplay] = useState(true);
+  const [loadingSettings, setLoadingSettings] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+
   const isEditing = Boolean(editingId);
 
   const loadBanners = useCallback(async () => {
@@ -127,9 +134,40 @@ export function BannerManager() {
     }
   }, []);
 
+  const loadHomepageSettings = useCallback(async () => {
+    setLoadingSettings(true);
+
+    try {
+      const response = await fetch("/api/admin/homepage-settings", {
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Erro ao carregar as configurações da página inicial.",
+        );
+      }
+
+      setAutoplay(
+        typeof data.autoplay === "boolean" ? data.autoplay : true,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível carregar as configurações.",
+      );
+    } finally {
+      setLoadingSettings(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadBanners();
-  }, [loadBanners]);
+    void loadHomepageSettings();
+  }, [loadBanners, loadHomepageSettings]);
 
   function resetForm() {
     setForm(EMPTY_FORM);
@@ -194,6 +232,48 @@ export function BannerManager() {
       return data.image as Banner["image"];
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleAutoplayChange(value: boolean) {
+    setError("");
+    setSuccess("");
+    setSavingSettings(true);
+
+    try {
+      const response = await fetch("/api/admin/homepage-settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          autoplay: value,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Não foi possível salvar a configuração.",
+        );
+      }
+
+      setAutoplay(data.autoplay);
+
+      setSuccess(
+        data.autoplay
+          ? "Autoplay ativado com sucesso."
+          : "Autoplay desativado com sucesso.",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível salvar a configuração.",
+      );
+    } finally {
+      setSavingSettings(false);
     }
   }
 
@@ -397,6 +477,63 @@ export function BannerManager() {
           Novo banner
         </button>
       </div>
+
+      {/* Configuração global do carrossel da página inicial. */}
+      <section className="card border border-base-300 bg-base-100">
+        <div className="card-body gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              {autoplay ? <Play size={20} /> : <Pause size={20} />}
+            </div>
+
+            <div>
+              <h2 className="card-title text-lg">
+                Reprodução automática
+              </h2>
+
+              <p className="mt-1 max-w-2xl text-sm text-base-content/60">
+                Controla a troca automática dos banners na página inicial.
+                Quando desativada, os visitantes continuam podendo navegar
+                pelas setas e pelos indicadores.
+              </p>
+
+              <p className="mt-2 text-xs text-base-content/50">
+                {autoplay
+                  ? "Ativada: os banners mudam automaticamente a cada 7 segundos."
+                  : "Desativada: os banners só mudam por navegação manual."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="text-sm font-medium">
+              {loadingSettings
+                ? "Carregando..."
+                : autoplay
+                  ? "Ativado"
+                  : "Desativado"}
+            </span>
+
+            <input
+              type="checkbox"
+              className="toggle toggle-primary"
+              checked={autoplay}
+              disabled={loadingSettings || savingSettings}
+              onChange={(event) =>
+                void handleAutoplayChange(event.target.checked)
+              }
+              aria-label="Ativar reprodução automática dos banners"
+            />
+
+            {savingSettings && (
+              <LoaderCircle
+                size={18}
+                className="animate-spin text-primary"
+              />
+            )}
+          </div>
+        </div>
+      </section>
 
       {(error || success) && (
         <div
@@ -608,7 +745,10 @@ export function BannerManager() {
 
                 <p className="text-xs text-base-content/60">
                   Imagens de até 10 MB. O arquivo será enviado ao ImageKit.
-                  Preferencialmente, utilize imagens horizontais.
+                  Para melhores resultados, utilize imagens horizontais,
+                  preferencialmente em 16:9 (1920 × 1080 px). O Hero tem
+                  altura padronizada e a imagem será recortada para preencher
+                  o espaço disponível.
                 </p>
               </div>
             </div>
