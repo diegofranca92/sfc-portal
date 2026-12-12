@@ -1,8 +1,11 @@
 
 import {
-  TOURISM_CONTENT,
   CULTURE_CONTENT,
 } from "./portal-content";
+
+import {
+  getPublicTourismContent,
+} from "./public-attractions";
 
 import {
   getPublishedEvents,
@@ -19,21 +22,21 @@ import {
 /**
  * Retorna os conteúdos necessários para montar a página inicial.
  */
-export function getHomepageData() {
-  const featuredTourism = TOURISM_CONTENT
-    .filter(
-      (item) => item.published && item.featured
-    )
+export async function getHomepageData() {
+  const tourism = await getPublicTourismContent();
+
+  const featuredTourism = tourism
+    .filter((item) => item.published && item.featured)
     .sort(
-      (a, b) => a.featuredOrder - b.featuredOrder
+      (a, b) => a.featuredOrder - b.featuredOrder,
     );
 
   const featuredCulture = CULTURE_CONTENT
     .filter(
-      (item) => item.published && item.featured
+      (item) => item.published && item.featured,
     )
     .sort(
-      (a, b) => a.featuredOrder - b.featuredOrder
+      (a, b) => a.featuredOrder - b.featuredOrder,
     );
 
   return {

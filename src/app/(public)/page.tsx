@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 
 import {
@@ -21,13 +20,37 @@ export default function HomePage() {
         <HeroSection />
       </Suspense>
 
-      <AttractionsSection />
+      <Suspense
+        fallback={
+          <section className="min-h-[400px] px-4 py-16" />
+        }
+      >
+        <AttractionsSection />
+      </Suspense>
 
-      <CultureSection />
+      <Suspense
+        fallback={
+          <section className="min-h-[400px] px-4 py-16" />
+        }
+      >
+        <CultureSection />
+      </Suspense>
 
-      <EventsSection />
+      <Suspense
+        fallback={
+          <section className="min-h-[400px] px-4 py-16" />
+        }
+      >
+        <EventsSection />
+      </Suspense>
 
-      <HistorySection />
+      <Suspense
+        fallback={
+          <section className="min-h-[300px] px-4 py-16" />
+        }
+      >
+        <HistorySection />
+      </Suspense>
 
       <ExploreCta />
     </>

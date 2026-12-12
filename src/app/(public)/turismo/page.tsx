@@ -1,6 +1,7 @@
+
 import { PageIntro } from "@/components/public/sections";
 import { ContentListing } from "@/components/public/content";
-import { TOURISM_CONTENT } from "@/lib/data/portal-content";
+import { getTourismContents } from "@/lib/data/portal-content";
 
 export const metadata = {
   title: "Turismo",
@@ -8,10 +9,8 @@ export const metadata = {
     "Conheça os atrativos naturais, históricos e culturais de São Francisco do Conde, Bahia.",
 };
 
-export default function TourismPage() {
-  const publishedItems = TOURISM_CONTENT.filter(
-    (item) => item.published
-  );
+export default async function TourismPage() {
+  const publishedItems = await getTourismContents();
 
   return (
     <>

@@ -49,7 +49,7 @@ function adaptGallery(
     alt: string;
     caption?: string;
     credit?: string;
-  }[]
+  }[] = [],
 ): PortalGalleryImage[] {
   return images.map((image) => ({
     src: image.url,
@@ -60,10 +60,10 @@ function adaptGallery(
 }
 
 export function adaptAttraction(
-  item: AttractionPortalSource
+  item: AttractionPortalSource,
 ): PortalViewContent {
-  const address = item.location.address;
-  const neighborhood = item.location.neighborhood;
+  const address = item.location?.address;
+  const neighborhood = item.location?.neighborhood;
 
   return {
     id: item.id,
@@ -97,7 +97,7 @@ export function adaptAttraction(
 }
 
 export function adaptCulturalGroup(
-  item: CulturalGroupPortalSource
+  item: CulturalGroupPortalSource,
 ): PortalViewContent {
   const presentation = item.presentation;
 
@@ -139,23 +139,23 @@ export function adaptCulturalGroup(
 }
 
 export function getPublishedPortalContent(
-  items: PortalViewContent[]
+  items: PortalViewContent[],
 ): PortalViewContent[] {
   return items.filter((item) => item.published);
 }
 
 export function findPortalContentBySlug(
   items: PortalViewContent[],
-  slug: string
+  slug: string,
 ): PortalViewContent | undefined {
   return items.find(
-    (item) => item.slug === slug && item.published
+    (item) => item.slug === slug && item.published,
   );
 }
 
 export function getRelatedPortalContent(
   item: PortalViewContent,
-  items: PortalViewContent[]
+  items: PortalViewContent[],
 ): PortalViewContent[] {
   if (!item.relatedSlugs?.length) {
     return [];
@@ -165,6 +165,6 @@ export function getRelatedPortalContent(
     .map((slug) => findPortalContentBySlug(items, slug))
     .filter(
       (related): related is PortalViewContent =>
-        related !== undefined
+        related !== undefined,
     );
 }

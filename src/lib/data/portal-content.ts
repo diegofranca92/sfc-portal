@@ -6,6 +6,7 @@ import {
 
 import { ATTRACTIONS } from "@/lib/data/attractions";
 import { CULTURAL_GROUPS } from "@/lib/data/cultural-groups";
+import { getPublicTourismContent } from "@/lib/data/public-attractions";
 
 import type {
   PortalViewContent,
@@ -14,34 +15,45 @@ import type {
 
 /**
  * Compatibilidade com os componentes públicos existentes.
- *
- * O nome PortalContent será mantido durante a migração.
- * Novos componentes poderão utilizar PortalViewContent.
  */
 export type PortalContent = PortalViewContent;
 
 export type { PortalGalleryImage };
 
 /**
- * Dados públicos de Turismo.
+ * Dados estáticos de Turismo.
+ *
+ * Mantidos para compatibilidade com componentes antigos.
+ * Novas páginas públicas devem usar getPublicTourismContent().
  */
 export const TOURISM_CONTENT: PortalContent[] =
   ATTRACTIONS.map(adaptAttraction);
 
 /**
- * Dados públicos de Cultura.
+ * Dados públicos estáticos de Cultura.
  */
 export const CULTURE_CONTENT: PortalContent[] =
   CULTURAL_GROUPS.map(adaptCulturalGroup);
 
 /**
- * Busca um atrativo turístico publicado pelo slug.
+ * Retorna todos os atrativos públicos atualizados.
  */
-export function getTourismContent(
-  slug: string
-): PortalContent | undefined {
-  return TOURISM_CONTENT.find(
-    (item) => item.slug === slug && item.published
+export async function getTourismContents(): Promise<
+  PortalContent[]
+> {
+  return getPublicTourismContent();
+}
+
+/**
+ * Busca um atrativo publicado pelo slug.
+ */
+export async function getTourismContent(
+  slug: string,
+): Promise<PortalContent | undefined> {
+  const items = await getPublicTourismContent();
+
+  return items.find(
+    (item) => item.slug === slug && item.published,
   );
 }
 
@@ -49,9 +61,9 @@ export function getTourismContent(
  * Busca um conteúdo cultural publicado pelo slug.
  */
 export function getCultureContent(
-  slug: string
+  slug: string,
 ): PortalContent | undefined {
   return CULTURE_CONTENT.find(
-    (item) => item.slug === slug && item.published
+    (item) => item.slug === slug && item.published,
   );
 }
