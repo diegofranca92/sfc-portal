@@ -6,6 +6,7 @@ import {
 import { ATTRACTIONS } from '@/lib/data/attractions'
 import { CULTURAL_GROUPS } from '@/lib/data/cultural-groups'
 import { getPublicTourismContent } from '@/lib/data/public-attractions'
+import { getPublicCulturalGroups } from '@/lib/data/public-cultural-groups'
 
 import type { PortalGalleryImage, PortalViewContent } from '@/types/portal-view'
 
@@ -30,6 +31,14 @@ export async function getTourismContent(
   return items.find(item => item.slug === slug && item.published)
 }
 
-export function getCultureContent(slug: string): PortalContent | undefined {
-  return CULTURE_CONTENT.find(item => item.slug === slug && item.published)
+export async function getCultureContents(): Promise<PortalContent[]> {
+  return getPublicCulturalGroups()
+}
+
+export async function getCultureContent(
+  slug: string
+): Promise<PortalContent | undefined> {
+  const items = await getPublicCulturalGroups()
+
+  return items.find(item => item.slug === slug && item.published)
 }
