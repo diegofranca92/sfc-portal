@@ -1,26 +1,44 @@
+import { Suspense } from 'react'
+
 import {
-  HeroSection,
   AttractionsSection,
   CultureSection,
   EventsSection,
-  HistorySection,
   ExploreCta,
-} from "@/components/public/home";
+  HeroSection,
+  HistorySection
+} from '@/components/public/home'
 
 export default function HomePage() {
   return (
     <>
-      <HeroSection />
+      <Suspense
+        fallback={
+          <section className='min-h-[620px] bg-primary sm:min-h-[700px] lg:min-h-[760px]' />
+        }>
+        <HeroSection />
+      </Suspense>
 
-      <AttractionsSection />
+      <Suspense
+        fallback={
+          <section className='min-h-[500px] bg-base-100 py-16 sm:py-20 lg:py-24' />
+        }>
+        <AttractionsSection />
+      </Suspense>
 
-      <CultureSection />
+      <Suspense fallback={<section className='min-h-[400px] px-4 py-16' />}>
+        <CultureSection />
+      </Suspense>
 
-      <EventsSection />
+      <Suspense fallback={<section className='min-h-[400px] px-4 py-16' />}>
+        <EventsSection />
+      </Suspense>
 
-      <HistorySection />
+      <Suspense fallback={<section className='min-h-[300px] px-4 py-16' />}>
+        <HistorySection />
+      </Suspense>
 
       <ExploreCta />
     </>
-  );
+  )
 }
