@@ -26,7 +26,10 @@ export default function HomePage() {
         <AttractionsSection />
       </Suspense>
 
-      <Suspense fallback={<section className='min-h-[400px] px-4 py-16' />}>
+      <Suspense
+        fallback={
+          <section className='min-h-[500px] bg-base-200 py-16 sm:py-20 lg:py-24' />
+        }>
         <CultureSection />
       </Suspense>
 

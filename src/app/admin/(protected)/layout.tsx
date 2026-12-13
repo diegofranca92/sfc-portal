@@ -1,15 +1,15 @@
-import { Suspense } from 'react'
-import Link from 'next/link'
 import {
+  CalendarDays,
+  Image,
   LayoutDashboard,
   MapPin,
-  CalendarDays,
-  Users,
-  Image
+  Users
 } from 'lucide-react'
+import Link from 'next/link'
+import { Suspense } from 'react'
 
-import { requireAdminSession } from '@/lib/auth/session'
 import { LogoutButton } from '@/components/admin/logout-button'
+import { requireAdminSession } from '@/lib/auth/session'
 
 function AdminLoading() {
   return (
@@ -76,10 +76,12 @@ async function ProtectedAdminContent({
               Turismo
             </Link>
 
-            <div className='btn btn-ghost justify-start w-full opacity-50 cursor-not-allowed'>
+            <Link
+              href='/admin/cultural-groups'
+              className='btn btn-ghost justify-start w-full'>
               <Users size={18} />
               Grupos culturais
-            </div>
+            </Link>
 
             <div className='btn btn-ghost justify-start w-full opacity-50 cursor-not-allowed'>
               <CalendarDays size={18} />
