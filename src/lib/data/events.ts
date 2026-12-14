@@ -1,44 +1,27 @@
+import type { EventOccurrence, PortalEvent } from '@/types/event'
 
-import type {
-  PortalEvent,
-  EventOccurrence,
-} from "@/types/event";
+export type { EventOccurrence, PortalEvent } from '@/types/event'
 
-export type {
-  PortalEvent,
-  EventOccurrence,
-} from "@/types/event";
-
-export const EVENTS_CONTENT: PortalEvent[] = [];
-
-export function getEvent(slug: string): PortalEvent | undefined {
-  return EVENTS_CONTENT.find(
-    (event) =>
-      event.slug === slug &&
-      event.status === "published"
-  );
+export async function getEvent(slug: string): Promise<PortalEvent | undefined> {
+  const events = await getPublishedEvents()
+  return events.find(event => event.slug === slug)
 }
 
-export function getPublishedEvents(): PortalEvent[] {
-  return EVENTS_CONTENT.filter(
-    (event) => event.status === "published"
-  );
+export async function getPublishedEvents(): Promise<PortalEvent[]> {
+  const { getPublicEvents } = await import('@/lib/data/public-events')
+  return getPublicEvents()
 }
 
-export function getUpcomingOccurrences(
-  event: PortalEvent
-): EventOccurrence[] {
-  const now = Date.now();
+export function getUpcomingOccurrences(event: PortalEvent): EventOccurrence[] {
+  const now = Date.now()
 
   return event.occurrences
     .filter(
-      (occurrence) =>
-        occurrence.status === "scheduled" &&
+      occurrence =>
+        occurrence.status === 'scheduled' &&
         new Date(occurrence.startsAt).getTime() >= now
     )
     .sort(
-      (a, b) =>
-        new Date(a.startsAt).getTime() -
-        new Date(b.startsAt).getTime()
-    );
+      (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+    )
 }
