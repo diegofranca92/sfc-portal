@@ -6,6 +6,8 @@ import { notFound } from 'next/navigation'
 import { EventGallery } from '@/components/public/events/event-gallery'
 import { getEvent } from '@/lib/data/events'
 
+export const instant = false
+
 interface EventDetailPageProps {
   params: Promise<{ slug: string }>
 }
