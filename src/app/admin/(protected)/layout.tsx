@@ -83,10 +83,12 @@ async function ProtectedAdminContent({
               Grupos culturais
             </Link>
 
-            <div className='btn btn-ghost justify-start w-full opacity-50 cursor-not-allowed'>
+            <Link
+              href='/admin/events'
+              className='btn btn-ghost justify-start w-full'>
               <CalendarDays size={18} />
               Eventos
-            </div>
+            </Link>
           </nav>
         </aside>
 
