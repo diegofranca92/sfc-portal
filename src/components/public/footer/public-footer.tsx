@@ -1,7 +1,8 @@
+import { ArrowUp, MapPin } from 'lucide-react'
 import Link from 'next/link'
-import { MapPin, ArrowUp } from 'lucide-react'
 
 import { PUBLIC_NAVIGATION, SITE_CONFIG } from '@/lib/constants/site'
+import { CookiePreferencesButton } from '../layout/cookie-preferences-button'
 import { CopyrightYear } from './copyright-year'
 
 export function PublicFooter() {
@@ -88,23 +89,37 @@ export function PublicFooter() {
         </div>
 
         {/* Faixa inferior */}
-        <div className='flex flex-col gap-5 border-t border-primary-content/15 py-6 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex flex-col gap-5 border-t border-primary-content/15 py-6 lg:flex-row lg:items-center lg:justify-between'>
           <p className='text-xs leading-6 text-primary-content/55'>
             © <CopyrightYear /> {SITE_CONFIG.name}. Todos os direitos
             reservados.
           </p>
 
-          <div className='flex items-center gap-5'>
-            <span className='text-xs text-primary-content/55'>
-              Recôncavo Baiano · Bahia · Brasil
-            </span>
+          <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+            <nav
+              aria-label='Informações legais e privacidade'
+              className='flex flex-wrap items-center gap-x-5 gap-y-3'>
+              <Link
+                href='/privacidade'
+                className='text-xs text-primary-content/65 transition-colors hover:text-accent'>
+                Política de Privacidade
+              </Link>
 
-            <a
-              href='#top'
-              aria-label='Voltar ao topo'
-              className='flex size-9 items-center justify-center rounded-full border border-primary-content/20 transition-colors hover:border-accent hover:bg-accent hover:text-base-content'>
-              <ArrowUp size={16} />
-            </a>
+              <CookiePreferencesButton className='text-xs text-primary-content/65 transition-colors hover:text-accent' />
+            </nav>
+
+            <div className='flex items-center justify-between gap-5'>
+              <span className='text-xs text-primary-content/55'>
+                Recôncavo Baiano · Bahia · Brasil
+              </span>
+
+              <a
+                href='#top'
+                aria-label='Voltar ao topo'
+                className='flex size-9 shrink-0 items-center justify-center rounded-full border border-primary-content/20 transition-colors hover:border-accent hover:bg-accent hover:text-base-content'>
+                <ArrowUp size={16} />
+              </a>
+            </div>
           </div>
         </div>
       </div>
