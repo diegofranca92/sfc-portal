@@ -2,6 +2,7 @@ import { ArrowUp, MapPin } from 'lucide-react'
 import Link from 'next/link'
 
 import { PUBLIC_NAVIGATION, SITE_CONFIG } from '@/lib/constants/site'
+import { CookiePreferencesButton } from '../layout/cookie-preferences-button'
 import { CopyrightYear } from './copyright-year'
 
 export function PublicFooter() {
@@ -104,14 +105,7 @@ export function PublicFooter() {
                 Política de Privacidade
               </Link>
 
-              <button
-                type='button'
-                onClick={() => {
-                  window.dispatchEvent(new Event('sfc:open-cookie-preferences'))
-                }}
-                className='text-xs text-primary-content/65 transition-colors hover:text-accent'>
-                Preferências de Cookies
-              </button>
+              <CookiePreferencesButton className='text-xs text-primary-content/65 transition-colors hover:text-accent' />
             </nav>
 
             <div className='flex items-center justify-between gap-5'>
