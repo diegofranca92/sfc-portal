@@ -15,7 +15,7 @@ export function PublicHeader() {
           className='flex shrink-0 items-center transition-opacity hover:opacity-80'>
           <Image
             src='/logo.png'
-            alt='SFC — A Joia do Recôncavo'
+            alt='SFC — Minha Joia'
             width={250}
             height={70}
             priority

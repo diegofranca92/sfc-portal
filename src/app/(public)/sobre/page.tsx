@@ -113,9 +113,9 @@ export default function AboutPage() {
 
           <div className='space-y-5 text-base leading-8 text-base-content/75'>
             <p>
-              O SFC — A Joia do Recôncavo é um portal independente de
-              valorização cultural, turística e histórica de São Francisco do
-              Conde, na Bahia.
+              O SFC — Minha Joia é um portal independente de valorização
+              cultural, turística e histórica de São Francisco do Conde, na
+              Bahia.
             </p>
 
             <p>

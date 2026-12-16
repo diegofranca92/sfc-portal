@@ -17,7 +17,7 @@ export function PublicFooter() {
             <Link href='/' className='inline-flex items-center'>
               <Image
                 src='/logo-branca.png'
-                alt='SFC — A Joia do Recôncavo'
+                alt='SFC — Minha Joia'
                 width={220}
                 height={68}
                 className='h-50 w-auto object-contain'
