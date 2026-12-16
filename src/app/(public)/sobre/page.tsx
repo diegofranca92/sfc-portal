@@ -3,14 +3,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Sobre o SFC — A Joia do Recôncavo',
+  title: 'Sobre o SFC —  Minha Joia',
   description:
-    'Conheça o SFC — A Joia do Recôncavo, um portal independente dedicado à história, cultura, turismo, patrimônio e identidade de São Francisco do Conde, Bahia.',
+    'Conheça o SFC — Minha Joia, um portal independente dedicado à história, cultura, turismo, patrimônio e identidade de São Francisco do Conde, Bahia.',
   alternates: {
     canonical: '/sobre'
   },
   openGraph: {
-    title: 'Sobre o SFC — A Joia do Recôncavo',
+    title: 'Sobre o SFC — Minha Joia',
     description:
       'Um espaço para conhecer, valorizar e compartilhar a história, a cultura e as belezas de São Francisco do Conde.',
     type: 'website'
@@ -64,7 +64,7 @@ export default function AboutPage() {
         <div className='mx-auto max-w-[1280px] px-5 py-20 sm:px-8 sm:py-28 lg:px-10'>
           <div className='max-w-3xl'>
             <span className='mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#D7B879]'>
-              SFC — A Joia do Recôncavo
+              SFC — Minha Joia
             </span>
 
             <h1 className='font-serif text-4xl leading-tight sm:text-5xl lg:text-6xl'>
@@ -219,7 +219,7 @@ export default function AboutPage() {
       <section className='border-t border-base-300'>
         <div className='mx-auto max-w-[1280px] px-5 py-8 text-sm leading-7 text-base-content/60 sm:px-8 lg:px-10'>
           <p>
-            O SFC — A Joia do Recôncavo é um projeto independente e não
+            O SFC — Minha Joia é um projeto independente e apartidária e não
             representa oficialmente a Prefeitura Municipal de São Francisco do
             Conde. As informações são reunidas com finalidade cultural,
             turística, histórica e informativa.

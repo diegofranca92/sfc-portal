@@ -1,4 +1,5 @@
 import { ArrowUp, MapPin } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { PUBLIC_NAVIGATION, SITE_CONFIG } from '@/lib/constants/site'
@@ -13,14 +14,14 @@ export function PublicFooter() {
         <div className='flex flex-col gap-12 py-14 md:flex-row md:justify-between md:py-20'>
           {/* Identidade */}
           <div className='max-w-md'>
-            <Link href='/' className='inline-flex flex-col'>
-              <span className='font-display text-5xl leading-none tracking-tight'>
-                SFC<span className='text-accent'>.</span>
-              </span>
-
-              <span className='mt-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-primary-content/65'>
-                A Joia do Recôncavo
-              </span>
+            <Link href='/' className='inline-flex items-center'>
+              <Image
+                src='/logo-branca.png'
+                alt='SFC — A Joia do Recôncavo'
+                width={220}
+                height={68}
+                className='h-50 w-auto object-contain'
+              />
             </Link>
 
             <p className='mt-7 max-w-sm text-sm leading-7 text-primary-content/75'>
