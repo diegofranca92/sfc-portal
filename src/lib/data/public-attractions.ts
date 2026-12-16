@@ -73,10 +73,6 @@ export async function getPublicTourismContent(): Promise<PortalViewContent[]> {
 
     const mergedBySlug = new Map<string, AttractionPortalSource>()
 
-    ATTRACTIONS.forEach(item => {
-      mergedBySlug.set(item.slug, item)
-    })
-
     firestoreBySlug.forEach((item, slug) => {
       mergedBySlug.set(slug, item)
     })
