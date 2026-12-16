@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Política de Privacidade',
   description:
-    'Saiba como o portal SFC — A Joia do Recôncavo utiliza cookies e tecnologias de análise e publicidade.',
+    'Saiba como o portal SFC — Minha Joia utiliza cookies e tecnologias de análise e publicidade.',
   robots: {
     index: true,
     follow: true
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <main className='mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:py-16'>
       <header className='mb-10'>
         <p className='text-sm font-medium uppercase tracking-wider text-base-content/60'>
-          SFC — A Joia do Recôncavo
+          SFC — Minha Joia
         </p>
 
         <h1 className='mt-2 text-3xl font-bold sm:text-4xl'>
@@ -34,10 +34,9 @@ export default function PrivacyPage() {
           </h2>
 
           <p>
-            O SFC — A Joia do Recôncavo é um portal independente dedicado à
-            divulgação de informações sobre história, cultura, turismo,
-            patrimônio, eventos e iniciativas de São Francisco do Conde, na
-            Bahia.
+            O SFC — Minha Joia é um portal independente dedicado à divulgação de
+            informações sobre história, cultura, turismo, patrimônio, eventos e
+            iniciativas de São Francisco do Conde, na Bahia.
           </p>
 
           <p className='mt-3'>

@@ -16,8 +16,8 @@ const dmSerif = DM_Serif_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: 'SFC — A Joia do Recôncavo',
-    template: '%s | SFC — A Joia do Recôncavo'
+    default: 'SFC — Minha Joia',
+    template: '%s | SFC —  Minha Joia'
   },
   description:
     'Conheça São Francisco do Conde, Bahia. Descubra suas ilhas, grupos culturais, manifestações populares, patrimônio histórico, eventos e tradições do Recôncavo.'
