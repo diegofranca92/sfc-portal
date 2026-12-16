@@ -184,12 +184,6 @@ export function HeroCarousel({
                 <ArrowRight size={17} />
               </Link>
             )}
-
-            <Link
-              href='/historia'
-              className='btn h-13 min-h-13 border border-white/40 bg-white/5 px-7 text-sm font-medium text-white shadow-none backdrop-blur-sm hover:border-white hover:bg-white/10'>
-              Conheça nossa história
-            </Link>
           </div>
         </div>
 

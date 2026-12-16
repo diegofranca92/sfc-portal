@@ -1,50 +1,33 @@
+import { CULTURE_CONTENT } from './portal-content'
 
-import {
-  CULTURE_CONTENT,
-} from "./portal-content";
+import { getPublicTourismContent } from './public-attractions'
 
-import {
-  getPublicTourismContent,
-} from "./public-attractions";
+import { getPublishedEvents } from './events'
 
-import {
-  getPublishedEvents,
-} from "./events";
+import { getActiveBanners } from './banners'
 
-import {
-  getActiveBanners,
-} from "./banners";
-
-import {
-  getHistorySections,
-} from "./history";
+import { getHistorySections } from './history'
 
 /**
  * Retorna os conteúdos necessários para montar a página inicial.
  */
 export async function getHomepageData() {
-  const tourism = await getPublicTourismContent();
+  const tourism = await getPublicTourismContent()
 
   const featuredTourism = tourism
-    .filter((item) => item.published && item.featured)
-    .sort(
-      (a, b) => a.featuredOrder - b.featuredOrder,
-    );
+    .filter(item => item.published && item.featured)
+    .sort((a, b) => a.featuredOrder - b.featuredOrder)
 
-  const featuredCulture = CULTURE_CONTENT
-    .filter(
-      (item) => item.published && item.featured,
-    )
-    .sort(
-      (a, b) => a.featuredOrder - b.featuredOrder,
-    );
+  const featuredCulture = CULTURE_CONTENT.filter(
+    item => item.published && item.featured
+  ).sort((a, b) => a.featuredOrder - b.featuredOrder)
 
   return {
     banners: getActiveBanners(),
     tourism: featuredTourism,
     culture: featuredCulture,
-    events: getPublishedEvents(),
-  };
+    events: getPublishedEvents()
+  }
 }
 
 /**
@@ -52,6 +35,6 @@ export async function getHomepageData() {
  */
 export function getHistoryPageData() {
   return {
-    sections: getHistorySections(),
-  };
+    sections: getHistorySections()
+  }
 }

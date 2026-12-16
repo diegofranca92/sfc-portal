@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: '%s | SFC — A Joia do Recôncavo'
   },
   description:
-    'Conheça São Francisco do Conde: turismo, cultura, história e experiências no Recôncavo Baiano.'
+    'Conheça São Francisco do Conde, Bahia. Descubra suas ilhas, grupos culturais, manifestações populares, patrimônio histórico, eventos e tradições do Recôncavo.'
 }
 
 export default function RootLayout({
