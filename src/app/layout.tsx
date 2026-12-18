@@ -32,6 +32,10 @@ export default function RootLayout({
     <html lang='pt-BR'>
       <head>
         <meta name='google-adsense-account' content='ca-pub-9617863925611034' />
+        <meta
+          name='google-site-verification'
+          content='HevM5iKNCBPkp7wNbdrkjDXBGMSAhlT_bPpjPMwsJY8'
+        />
       </head>
       <body className={`${dmSans.variable} ${dmSerif.variable} font-sans`}>
         <MarketingScripts />
