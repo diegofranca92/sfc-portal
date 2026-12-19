@@ -2,551 +2,437 @@
 
 import {
   CalendarDays,
-  CalendarSearch,
-  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   X
 } from 'lucide-react'
-import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
+import { EventCard } from '@/components/public/events/event-card'
 import type { EventOccurrence, PortalEvent } from '@/types/event'
 
-interface EventsListProps {
-  events: PortalEvent[]
+interface AgendaItem {
+  event: PortalEvent
+  occurrence: EventOccurrence
 }
 
-type PeriodFilter = 'all' | 'upcoming' | 'past'
+interface EventsListProps {
+  items: AgendaItem[]
+}
 
-const MONTH_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'America/Bahia'
-})
+interface MonthOption {
+  key: string
+  label: string
+}
 
-const DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'America/Bahia'
-})
+interface MonthGroup {
+  key: string
+  label: string
+  items: AgendaItem[]
+}
 
-const DATETIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: 'long',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'America/Bahia'
-})
+const TIME_ZONE = 'America/Bahia'
+
+function getDateParts(value: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date(value))
+
+  return {
+    year: parts.find(part => part.type === 'year')?.value ?? '',
+    month: parts.find(part => part.type === 'month')?.value ?? ''
+  }
+}
+
+function getMonthKey(value: string) {
+  const { year, month } = getDateParts(value)
+  return `${year}-${month}`
+}
+
+function formatMonthLabel(value: string, includeYear = true) {
+  const date = new Date(`${value}-01T12:00:00Z`)
+
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TIME_ZONE,
+    month: 'long',
+    ...(includeYear ? { year: 'numeric' as const } : {})
+  }).format(date)
+}
 
 function normalizeText(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+    .toLocaleLowerCase('pt-BR')
     .trim()
 }
 
-function getValidOccurrences(event: PortalEvent[]) {
-  return event
-}
-
-function getScheduledOccurrences(event: PortalEvent) {
-  return (event.occurrences ?? [])
-    .filter(
-      occurrence =>
-        occurrence.status === 'scheduled' &&
-        Boolean(occurrence.startsAt) &&
-        !Number.isNaN(new Date(occurrence.startsAt).getTime())
-    )
-    .sort(
-      (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
-    )
-}
-
-function getNextOccurrence(event: PortalEvent) {
-  const now = Date.now()
-
-  return getScheduledOccurrences(event).find(
-    occurrence => new Date(occurrence.startsAt).getTime() >= now
-  )
-}
-
-function getLastOccurrence(event: PortalEvent) {
-  const occurrences = getScheduledOccurrences(event)
-
-  return occurrences[occurrences.length - 1]
-}
-
-function getEventDate(event: PortalEvent) {
-  const next = getNextOccurrence(event)
-
-  if (next) return next
-
-  return getLastOccurrence(event)
-}
-
-function formatOccurrenceDate(occurrence: EventOccurrence) {
-  const startsAt = new Date(occurrence.startsAt)
-
-  if (Number.isNaN(startsAt.getTime())) {
-    return 'Data a confirmar'
-  }
-
-  if (occurrence.endsAt) {
-    const endsAt = new Date(occurrence.endsAt)
-
-    if (
-      !Number.isNaN(endsAt.getTime()) &&
-      startsAt.toDateString() !== endsAt.toDateString()
-    ) {
-      return `${DATE_FORMATTER.format(startsAt)} até ${DATE_FORMATTER.format(endsAt)}`
-    }
-  }
-
-  return DATETIME_FORMATTER.format(startsAt)
-}
-
-function formatMonth(value: string) {
-  const date = new Date(`${value}-01T12:00:00-03:00`)
-
-  if (Number.isNaN(date.getTime())) return value
-
-  const formatted = MONTH_FORMATTER.format(date)
-
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
-}
-
-function getOccurrenceMonth(occurrence: EventOccurrence) {
-  const date = new Date(occurrence.startsAt)
-
-  if (Number.isNaN(date.getTime())) return ''
-
-  const year = new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    timeZone: 'America/Bahia'
-  }).format(date)
-
-  const month = new Intl.DateTimeFormat('en-CA', {
-    month: '2-digit',
-    timeZone: 'America/Bahia'
-  }).format(date)
-
-  return `${year}-${month}`
-}
-
-function isUpcoming(occurrence: EventOccurrence) {
-  return new Date(occurrence.startsAt).getTime() >= Date.now()
-}
-
-function getEventSearchText(event: PortalEvent) {
-  const locations = (event.occurrences ?? [])
-    .map(occurrence => occurrence.location)
-    .join(' ')
-
+function getSearchableContent({ event, occurrence }: AgendaItem) {
   return normalizeText(
     [
       event.title,
-      event.excerpt,
       event.description,
+      event.excerpt,
       event.category,
       event.organizer,
-      locations
+      occurrence.location,
+      occurrence.address,
+      occurrence.notes
     ]
       .filter(Boolean)
       .join(' ')
   )
 }
 
-function getEventLocations(event: PortalEvent) {
-  return Array.from(
-    new Set(
-      (event.occurrences ?? [])
-        .map(occurrence => occurrence.location?.trim())
-        .filter((location): location is string => Boolean(location))
-    )
-  )
-}
-
-function getDisplayOccurrence(event: PortalEvent) {
-  return getNextOccurrence(event) ?? getLastOccurrence(event)
-}
-
-export function EventsAgenda({ events }: EventsListProps) {
+export function EventsList({ items }: EventsListProps) {
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [location, setLocation] = useState('')
-  const [month, setMonth] = useState('')
-  const [period, setPeriod] = useState<PeriodFilter>('all')
-
-  const categories = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          events
-            .map(event => event.category?.trim())
-            .filter((value): value is string => Boolean(value))
-        )
-      ).sort((a, b) => a.localeCompare(b, 'pt-BR')),
-    [events]
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    items.length > 0 ? getMonthKey(items[0].occurrence.startsAt) : 'all'
   )
 
-  const locations = useMemo(
-    () =>
-      Array.from(new Set(events.flatMap(getEventLocations))).sort((a, b) =>
-        a.localeCompare(b, 'pt-BR')
-      ),
-    [events]
-  )
+  const categories = useMemo(() => {
+    return Array.from(
+      new Set(
+        items
+          .map(({ event }) => event.category?.trim())
+          .filter((category): category is string => Boolean(category))
+      )
+    ).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [items])
 
-  const months = useMemo(() => {
-    const values = events.flatMap(event =>
-      getScheduledOccurrences(event).map(getOccurrenceMonth)
+  const months = useMemo<MonthOption[]>(() => {
+    const uniqueMonths = Array.from(
+      new Set(items.map(({ occurrence }) => getMonthKey(occurrence.startsAt)))
     )
 
-    return Array.from(new Set(values)).filter(Boolean).sort()
-  }, [events])
+    return uniqueMonths.map(key => ({
+      key,
+      label: formatMonthLabel(key)
+    }))
+  }, [items])
 
-  const filteredEvents = useMemo(() => {
+  const filteredItems = useMemo(() => {
     const normalizedSearch = normalizeText(search)
 
-    return events
-      .filter(event => {
-        if (normalizedSearch) {
-          const searchable = getEventSearchText(event)
+    return items.filter(({ event, occurrence }) => {
+      const matchesMonth =
+        selectedMonth === 'all' ||
+        getMonthKey(occurrence.startsAt) === selectedMonth
 
-          if (!searchable.includes(normalizedSearch)) {
-            return false
-          }
-        }
+      const matchesCategory =
+        selectedCategory === 'all' || event.category === selectedCategory
 
-        if (category && event.category !== category) {
-          return false
-        }
+      const matchesSearch =
+        !normalizedSearch ||
+        getSearchableContent({ event, occurrence }).includes(normalizedSearch)
 
-        const occurrences = getScheduledOccurrences(event)
+      return matchesMonth && matchesCategory && matchesSearch
+    })
+  }, [items, search, selectedCategory, selectedMonth])
 
-        if (location) {
-          const hasLocation = occurrences.some(
-            occurrence => occurrence.location === location
-          )
+  const groupedItems = useMemo<MonthGroup[]>(() => {
+    const groups = new Map<string, AgendaItem[]>()
 
-          if (!hasLocation) return false
-        }
+    filteredItems.forEach(item => {
+      const key = getMonthKey(item.occurrence.startsAt)
+      const currentItems = groups.get(key) ?? []
 
-        if (month) {
-          const hasMonth = occurrences.some(
-            occurrence => getOccurrenceMonth(occurrence) === month
-          )
+      currentItems.push(item)
+      groups.set(key, currentItems)
+    })
 
-          if (!hasMonth) return false
-        }
+    return Array.from(groups.entries()).map(([key, groupItems]) => ({
+      key,
+      label: formatMonthLabel(key),
+      items: groupItems
+    }))
+  }, [filteredItems])
 
-        if (period === 'upcoming') {
-          const hasUpcoming = occurrences.some(isUpcoming)
-
-          if (!hasUpcoming) return false
-        }
-
-        if (period === 'past') {
-          const hasPast = occurrences.some(
-            occurrence => !isUpcoming(occurrence)
-          )
-
-          if (!hasPast) return false
-        }
-
-        return true
-      })
-      .sort((a, b) => {
-        const dateA = getEventDate(a)
-        const dateB = getEventDate(b)
-
-        const timestampA = dateA
-          ? new Date(dateA.startsAt).getTime()
-          : Number.MAX_SAFE_INTEGER
-
-        const timestampB = dateB
-          ? new Date(dateB.startsAt).getTime()
-          : Number.MAX_SAFE_INTEGER
-
-        if (period === 'past') {
-          return timestampB - timestampA
-        }
-
-        return timestampA - timestampB
-      })
-  }, [events, search, category, location, month, period])
-
-  const hasFilters = Boolean(
-    search || category || location || month || period !== 'all'
+  const selectedMonthIndex = months.findIndex(
+    month => month.key === selectedMonth
   )
+
+  function navigateMonth(direction: -1 | 1) {
+    if (selectedMonthIndex === -1) return
+
+    const nextIndex = selectedMonthIndex + direction
+
+    if (nextIndex < 0 || nextIndex >= months.length) return
+
+    setSelectedMonth(months[nextIndex].key)
+  }
 
   function clearFilters() {
     setSearch('')
-    setCategory('')
-    setLocation('')
-    setMonth('')
-    setPeriod('all')
+    setSelectedCategory('all')
+    setSelectedMonth('all')
   }
 
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    selectedCategory !== 'all' ||
+    selectedMonth !== 'all'
+
   return (
-    <section className='mx-auto w-full max-w-7xl space-y-8'>
-      <div className='space-y-2'>
-        <h2 className='text-2xl font-bold sm:text-3xl'>Encontre um evento</h2>
-
-        <p className='max-w-2xl text-sm text-base-content/60 sm:text-base'>
-          Pesquise a programação cultural, religiosa, esportiva e popular de São
-          Francisco do Conde.
-        </p>
-      </div>
-
-      <div className='space-y-5 rounded-2xl border border-base-300 bg-base-100 p-4 sm:p-6'>
-        <div className='form-control'>
-          <label htmlFor='events-search' className='label'>
-            <span className='label-text font-medium'>Buscar eventos</span>
-          </label>
-
-          <div className='relative'>
+    <div className='space-y-8'>
+      {/* Busca */}
+      <div className='rounded-2xl border border-[#173F38]/10 bg-white p-4 shadow-sm sm:p-5'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-center'>
+          <div className='relative flex-1'>
             <Search
               size={19}
-              className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40'
+              className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#173F38]/45'
             />
 
             <input
-              id='events-search'
               type='search'
               value={search}
               onChange={event => setSearch(event.target.value)}
-              placeholder='Digite o nome, local ou palavra-chave...'
-              className='input input-bordered w-full pl-11'
+              placeholder='Buscar evento, local ou organização...'
+              aria-label='Buscar eventos'
+              className='h-12 w-full rounded-xl border border-[#173F38]/15 bg-[#F9F6F0]/60 pl-12 pr-11 text-sm text-[#292A26] outline-none transition placeholder:text-[#292A26]/40 focus:border-[#C49A50] focus:bg-white focus:ring-2 focus:ring-[#C49A50]/15'
             />
 
             {search && (
               <button
                 type='button'
                 onClick={() => setSearch('')}
-                className='absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-base-content/50 hover:bg-base-200'
-                aria-label='Limpar busca'>
+                aria-label='Limpar busca'
+                className='absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#292A26]/50 transition hover:bg-[#173F38]/5 hover:text-[#173F38]'>
                 <X size={17} />
               </button>
             )}
           </div>
-        </div>
 
-        <div className='flex items-center gap-2 text-sm font-semibold'>
-          <SlidersHorizontal size={17} />
-          Filtros
-        </div>
-
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          <div className='form-control min-w-0'>
-            <label htmlFor='events-category' className='label'>
-              <span className='label-text'>Categoria</span>
-            </label>
-
-            <select
-              id='events-category'
-              className='select select-bordered w-full'
-              value={category}
-              onChange={event => setCategory(event.target.value)}>
-              <option value=''>Todas as categorias</option>
-
-              {categories.map(item => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className='form-control min-w-0'>
-            <label htmlFor='events-location' className='label'>
-              <span className='label-text'>Localidade</span>
-            </label>
-
-            <select
-              id='events-location'
-              className='select select-bordered w-full'
-              value={location}
-              onChange={event => setLocation(event.target.value)}>
-              <option value=''>Todas as localidades</option>
-
-              {locations.map(item => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className='form-control min-w-0'>
-            <label htmlFor='events-month' className='label'>
-              <span className='label-text'>Mês</span>
-            </label>
-
-            <select
-              id='events-month'
-              className='select select-bordered w-full'
-              value={month}
-              onChange={event => setMonth(event.target.value)}>
-              <option value=''>Todos os meses</option>
-
-              {months.map(item => (
-                <option key={item} value={item}>
-                  {formatMonth(item)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className='form-control min-w-0'>
-            <label htmlFor='events-period' className='label'>
-              <span className='label-text'>Período</span>
-            </label>
-
-            <select
-              id='events-period'
-              className='select select-bordered w-full'
-              value={period}
-              onChange={event => setPeriod(event.target.value as PeriodFilter)}>
-              <option value='all'>Todos os eventos</option>
-              <option value='upcoming'>Próximos eventos</option>
-              <option value='past'>Eventos realizados</option>
-            </select>
+          <div className='flex items-center gap-2 text-sm text-[#292A26]/55'>
+            <SlidersHorizontal size={17} />
+            <span>
+              {filteredItems.length}{' '}
+              {filteredItems.length === 1 ? 'ocorrência' : 'ocorrências'}
+            </span>
           </div>
         </div>
 
-        <div className='flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4'>
-          <p className='text-sm text-base-content/60'>
-            {filteredEvents.length}{' '}
-            {filteredEvents.length === 1
-              ? 'evento encontrado'
-              : 'eventos encontrados'}
-          </p>
+        {/* Categorias */}
+        {categories.length > 0 && (
+          <div className='mt-5 border-t border-[#173F38]/10 pt-4'>
+            <p className='mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#292A26]/50'>
+              Explorar por categoria
+            </p>
 
-          {hasFilters && (
-            <button
-              type='button'
-              onClick={clearFilters}
-              className='btn btn-ghost btn-sm'>
-              <X size={15} />
-              Limpar filtros
-            </button>
-          )}
-        </div>
+            <div className='flex flex-wrap gap-2'>
+              <button
+                type='button'
+                onClick={() => setSelectedCategory('all')}
+                aria-pressed={selectedCategory === 'all'}
+                className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                  selectedCategory === 'all'
+                    ? 'border-[#173F38] bg-[#173F38] text-white'
+                    : 'border-[#173F38]/15 bg-white text-[#173F38] hover:border-[#173F38]/40 hover:bg-[#F9F6F0]'
+                }`}>
+                Todas
+              </button>
+
+              {categories.map(category => {
+                const isSelected = selectedCategory === category
+
+                return (
+                  <button
+                    key={category}
+                    type='button'
+                    onClick={() =>
+                      setSelectedCategory(isSelected ? 'all' : category)
+                    }
+                    aria-pressed={isSelected}
+                    className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                      isSelected
+                        ? 'border-[#C49A50] bg-[#C49A50] text-white'
+                        : 'border-[#173F38]/15 bg-white text-[#173F38] hover:border-[#C49A50]/60 hover:bg-[#F9F6F0]'
+                    }`}>
+                    {category}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
-      {filteredEvents.length === 0 ? (
-        <div className='rounded-2xl border border-dashed border-base-300 px-5 py-16 text-center'>
-          <CalendarSearch size={38} className='mx-auto text-base-content/30' />
+      {/* Navegação mensal */}
+      {months.length > 0 && (
+        <div className='space-y-3'>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <div>
+              <p className='text-xs font-bold uppercase tracking-[0.16em] text-[#C49A50]'>
+                Calendário
+              </p>
 
-          <h3 className='mt-4 text-lg font-semibold'>
-            Nenhum evento encontrado
+              <h3 className='mt-1 text-xl font-semibold capitalize text-[#173F38]'>
+                Explore por mês
+              </h3>
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <button
+                type='button'
+                onClick={() => navigateMonth(-1)}
+                disabled={selectedMonthIndex <= 0}
+                aria-label='Mês anterior'
+                className='flex h-9 w-9 items-center justify-center rounded-full border border-[#173F38]/15 text-[#173F38] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-30'>
+                <ChevronLeft size={18} />
+              </button>
+
+              <button
+                type='button'
+                onClick={() => navigateMonth(1)}
+                disabled={
+                  selectedMonthIndex === -1 ||
+                  selectedMonthIndex >= months.length - 1
+                }
+                aria-label='Próximo mês'
+                className='flex h-9 w-9 items-center justify-center rounded-full border border-[#173F38]/15 text-[#173F38] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-30'>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className='flex gap-2 overflow-x-auto pb-2'>
+            <button
+              type='button'
+              onClick={() => setSelectedMonth('all')}
+              aria-pressed={selectedMonth === 'all'}
+              className={`min-w-fit rounded-xl border px-4 py-3 text-left transition ${
+                selectedMonth === 'all'
+                  ? 'border-[#173F38] bg-[#173F38] text-white'
+                  : 'border-[#173F38]/10 bg-white text-[#173F38] hover:border-[#173F38]/35'
+              }`}>
+              <span className='block text-xs font-semibold'>Agenda</span>
+              <span className='mt-1 block text-[11px] opacity-70'>
+                Todos os meses
+              </span>
+            </button>
+
+            {months.map(month => {
+              const isSelected = selectedMonth === month.key
+              const monthCount = items.filter(
+                ({ occurrence }) =>
+                  getMonthKey(occurrence.startsAt) === month.key
+              ).length
+
+              return (
+                <button
+                  key={month.key}
+                  type='button'
+                  onClick={() => setSelectedMonth(month.key)}
+                  aria-pressed={isSelected}
+                  className={`min-w-fit rounded-xl border px-4 py-3 text-left transition ${
+                    isSelected
+                      ? 'border-[#C49A50] bg-[#C49A50] text-white'
+                      : 'border-[#173F38]/10 bg-white text-[#173F38] hover:border-[#C49A50]/60'
+                  }`}>
+                  <span className='block text-xs font-semibold capitalize'>
+                    {formatMonthLabel(month.key, false)}
+                  </span>
+
+                  <span className='mt-1 block text-[11px] opacity-70'>
+                    {month.key.slice(0, 4)} · {monthCount}{' '}
+                    {monthCount === 1 ? 'evento' : 'eventos'}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Resultado */}
+      {filteredItems.length === 0 ? (
+        <div className='rounded-2xl border border-[#173F38]/10 bg-white px-6 py-14 text-center'>
+          <div className='mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F9F6F0] text-[#C49A50]'>
+            <CalendarDays size={30} />
+          </div>
+
+          <h3 className='mt-5 text-xl font-semibold text-[#173F38]'>
+            {items.length === 0
+              ? 'Não há eventos programados no momento'
+              : 'Nenhum evento encontrado'}
           </h3>
 
-          <p className='mt-2 text-sm text-base-content/60'>
-            Tente alterar sua busca ou remover alguns filtros.
+          <p className='mx-auto mt-2 max-w-lg text-sm leading-6 text-[#292A26]/60'>
+            {items.length === 0
+              ? 'Novas programações serão divulgadas nesta página. Volte em breve para acompanhar a agenda.'
+              : 'Não encontramos eventos com os filtros selecionados. Experimente outro mês, categoria ou termo de busca.'}
           </p>
 
-          {hasFilters && (
+          {items.length > 0 && hasActiveFilters && (
             <button
               type='button'
               onClick={clearFilters}
-              className='btn btn-primary btn-sm mt-5'>
+              className='mt-6 inline-flex items-center gap-2 rounded-full border border-[#173F38]/20 px-5 py-2.5 text-sm font-semibold text-[#173F38] transition hover:bg-[#F9F6F0]'>
+              <RotateCcw size={15} />
               Limpar filtros
             </button>
           )}
         </div>
       ) : (
-        <div className='grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3'>
-          {filteredEvents.map(event => {
-            const occurrence = getDisplayOccurrence(event)
+        <div className='space-y-10'>
+          {groupedItems.map(group => (
+            <section key={group.key} aria-labelledby={`month-${group.key}`}>
+              <div className='mb-5 flex items-center gap-3'>
+                <div className='flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#173F38] text-white'>
+                  <CalendarDays size={19} />
+                </div>
 
-            return (
-              <article
-                key={event.id}
-                className='group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 transition-shadow hover:shadow-lg'>
-                <Link
-                  href={`/eventos/${event.slug}`}
-                  className='relative block aspect-[16/9] overflow-hidden bg-base-200'
-                  aria-label={`Ver detalhes de ${event.title}`}>
-                  <img
-                    src={
-                      event.coverImage?.url ||
-                      '/images/placeholders/event-placeholder.svg'
-                    }
-                    alt={event.coverImage?.alt || event.title}
-                    className='size-full object-cover transition-transform duration-500 group-hover:scale-105'
-                  />
-
-                  {event.category && (
-                    <span className='badge badge-primary absolute left-3 top-3'>
-                      {event.category}
-                    </span>
-                  )}
-                </Link>
-
-                <div className='flex flex-1 flex-col p-5'>
-                  <h3 className='text-lg font-bold leading-snug'>
-                    <Link
-                      href={`/eventos/${event.slug}`}
-                      className='transition-colors hover:text-primary'>
-                      {event.title}
-                    </Link>
+                <div>
+                  <h3
+                    id={`month-${group.key}`}
+                    className='text-lg font-bold capitalize text-[#173F38]'>
+                    {group.label}
                   </h3>
 
-                  {event.excerpt && (
-                    <p className='mt-2 line-clamp-3 text-sm leading-relaxed text-base-content/65'>
-                      {event.excerpt}
-                    </p>
-                  )}
-
-                  <div className='mt-5 space-y-3 text-sm text-base-content/65'>
-                    {occurrence && (
-                      <div className='flex items-start gap-2'>
-                        <CalendarDays
-                          size={17}
-                          className='mt-0.5 shrink-0 text-primary'
-                        />
-
-                        <span>{formatOccurrenceDate(occurrence)}</span>
-                      </div>
-                    )}
-
-                    {occurrence?.location && (
-                      <div className='flex items-start gap-2'>
-                        <MapPin
-                          size={17}
-                          className='mt-0.5 shrink-0 text-primary'
-                        />
-
-                        <span>{occurrence.location}</span>
-                      </div>
-                    )}
-
-                    {!occurrence && (
-                      <p className='text-xs text-base-content/50'>
-                        Próxima programação a confirmar.
-                      </p>
-                    )}
-                  </div>
-
-                  <div className='mt-auto pt-6'>
-                    <Link
-                      href={`/eventos/${event.slug}`}
-                      className='btn btn-outline btn-primary btn-sm w-full'>
-                      Ver detalhes
-                    </Link>
-                  </div>
+                  <p className='text-xs text-[#292A26]/55'>
+                    {group.items.length}{' '}
+                    {group.items.length === 1
+                      ? 'ocorrência na agenda'
+                      : 'ocorrências na agenda'}
+                  </p>
                 </div>
-              </article>
-            )
-          })}
+
+                <div className='h-px flex-1 bg-[#173F38]/10' />
+              </div>
+
+              <div className='space-y-5'>
+                {group.items.map(({ event, occurrence }) => (
+                  <EventCard
+                    key={`${event.id}-${occurrence.id}`}
+                    event={event}
+                    occurrence={occurrence}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
-    </section>
+
+      {filteredItems.length > 0 && hasActiveFilters && (
+        <div className='flex justify-center border-t border-[#173F38]/10 pt-6'>
+          <button
+            type='button'
+            onClick={clearFilters}
+            className='inline-flex items-center gap-2 text-sm font-semibold text-[#173F38]/65 transition hover:text-[#C49A50]'>
+            <RotateCcw size={15} />
+            Limpar filtros e ver toda a agenda
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
