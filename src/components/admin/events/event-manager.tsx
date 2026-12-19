@@ -14,17 +14,19 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  CalendarDays,
   ImagePlus,
   Images,
   LoaderCircle,
   MapPin,
-  Pencil,
   Plus,
   Save,
   Star,
   Trash2,
   X
 } from 'lucide-react'
+
+import { EventList } from './event-list'
 
 import type { MediaAsset } from '@/types/content'
 import type { EventOccurrence, PortalEvent } from '@/types/event'
@@ -83,9 +85,7 @@ const CATEGORIES = [
 ]
 
 const inputClass = 'input input-bordered w-full min-w-0 max-w-full'
-
 const selectClass = 'select select-bordered w-full min-w-0 max-w-full'
-
 const textareaClass = 'textarea textarea-bordered w-full min-w-0 max-w-full'
 
 function slugify(value: string) {
@@ -273,7 +273,7 @@ export function EventManager() {
 
     const eventImages: ImageItem[] = []
 
-    if (event.coverImage) {
+    if (event.coverImage?.url) {
       eventImages.push({
         key: createImageKey(),
         asset: event.coverImage,
@@ -282,6 +282,8 @@ export function EventManager() {
     }
 
     ;(event.gallery ?? []).forEach(asset => {
+      if (!asset?.url) return
+
       eventImages.push({
         key: createImageKey(),
         asset,
@@ -353,7 +355,6 @@ export function EventManager() {
       return next
     })
 
-    // Permite selecionar novamente o mesmo arquivo.
     event.target.value = ''
   }
 
@@ -377,7 +378,6 @@ export function EventManager() {
 
     setPreviewIndex(currentIndex => {
       if (currentIndex === null) return null
-
       if (next.length === 0) return null
 
       if (removedIndex < currentIndex) {
@@ -471,6 +471,11 @@ export function EventManager() {
       return
     }
 
+    if (!form.category.trim()) {
+      setError('Selecione uma categoria para o evento.')
+      return
+    }
+
     if (images.length === 0 || !coverKey) {
       setError('Adicione pelo menos uma imagem e escolha a capa.')
       return
@@ -528,6 +533,7 @@ export function EventManager() {
         slug: slugify(form.slug || form.title),
         excerpt: form.excerpt.trim(),
         description: form.description.trim(),
+        category: form.category.trim(),
         organizer: form.organizer.trim(),
         organizationContact: form.organizationContact.trim(),
         registrationUrl: form.registrationUrl.trim(),
@@ -650,6 +656,7 @@ export function EventManager() {
         </div>
       )}
 
+      {/* FORMULÁRIO */}
       <section className='card min-w-0 border border-base-300 bg-base-100'>
         <div className='card-body min-w-0 gap-6 p-4 sm:p-6'>
           <div className='flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
@@ -753,14 +760,15 @@ export function EventManager() {
               <div className='grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2'>
                 <div className='form-control min-w-0'>
                   <label className='label' htmlFor='event-category'>
-                    <span className='label-text font-medium'>Categoria</span>
+                    <span className='label-text font-medium'>Categoria *</span>
                   </label>
 
                   <select
                     id='event-category'
                     className={selectClass}
                     value={form.category}
-                    onChange={event => update('category', event.target.value)}>
+                    onChange={event => update('category', event.target.value)}
+                    required>
                     <option value=''>Selecione uma categoria</option>
 
                     {CATEGORIES.map(category => (
@@ -919,6 +927,7 @@ export function EventManager() {
               </div>
             </div>
 
+            {/* OCORRÊNCIAS */}
             <div className='divider'>Programação e ocorrências</div>
 
             <div className='space-y-4'>
@@ -1169,6 +1178,7 @@ export function EventManager() {
               ))}
             </div>
 
+            {/* GALERIA */}
             <div className='divider'>Galeria de imagens</div>
 
             <div className='min-w-0 space-y-4'>
@@ -1380,13 +1390,14 @@ export function EventManager() {
         </div>
       </section>
 
-      <section className='min-w-0 space-y-4'>
+      {/* LISTAGEM ADMINISTRATIVA */}
+      <div className='space-y-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <h2 className='text-xl font-bold'>Eventos cadastrados</h2>
+            <h2 className='text-xl font-bold'>Gerenciar listagem</h2>
 
             <p className='text-sm text-base-content/60'>
-              {events.length} {events.length === 1 ? 'evento' : 'eventos'}
+              Consulte, filtre, edite e exclua os eventos cadastrados.
             </p>
           </div>
 
@@ -1395,123 +1406,24 @@ export function EventManager() {
             className='btn btn-ghost btn-sm'
             onClick={() => void loadEvents()}
             disabled={loading}>
+            {loading ? (
+              <LoaderCircle size={16} className='animate-spin' />
+            ) : (
+              <CalendarDays size={16} />
+            )}
             Atualizar
           </button>
         </div>
 
-        {loading ? (
-          <div className='flex justify-center py-16'>
-            <span className='loading loading-spinner loading-lg text-primary' />
-          </div>
-        ) : events.length === 0 ? (
-          <div className='card border border-base-300 bg-base-100'>
-            <div className='card-body items-center py-12 text-center'>
-              <CalendarDaysIcon />
+        <EventList
+          events={events}
+          loading={loading}
+          onEdit={editEvent}
+          onDelete={deleteEvent}
+        />
+      </div>
 
-              <h3 className='text-lg font-semibold'>
-                Nenhum evento cadastrado
-              </h3>
-
-              <p className='text-sm text-base-content/60'>
-                Cadastre o primeiro evento para começar.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className='space-y-3'>
-            {events.map(event => (
-              <article
-                key={event.id}
-                className='card min-w-0 overflow-hidden border border-base-300 bg-base-100'>
-                <div className='card-body min-w-0 p-4'>
-                  <div className='flex min-w-0 flex-col gap-4 sm:flex-row'>
-                    {event.coverImage && (
-                      <img
-                        src={event.coverImage.url}
-                        alt={event.coverImage.alt || event.title}
-                        className='aspect-video w-full rounded-lg bg-base-200 object-cover sm:w-48'
-                      />
-                    )}
-
-                    <div className='min-w-0 flex-1'>
-                      <div className='mb-2 flex flex-wrap items-center gap-2'>
-                        <span
-                          className={`badge ${
-                            event.status === 'published'
-                              ? 'badge-success'
-                              : event.status === 'archived'
-                                ? 'badge-ghost'
-                                : 'badge-warning'
-                          }`}>
-                          {event.status === 'published'
-                            ? 'Publicado'
-                            : event.status === 'archived'
-                              ? 'Arquivado'
-                              : 'Rascunho'}
-                        </span>
-
-                        {event.category && (
-                          <span className='badge badge-outline'>
-                            {event.category}
-                          </span>
-                        )}
-
-                        {event.featured && (
-                          <span className='badge badge-primary gap-1'>
-                            <Star size={11} />
-                            Destaque
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className='break-words text-lg font-bold'>
-                        {event.title}
-                      </h3>
-
-                      {event.excerpt && (
-                        <p className='mt-1 line-clamp-2 text-sm text-base-content/60'>
-                          {event.excerpt}
-                        </p>
-                      )}
-
-                      <p className='mt-2 text-xs text-base-content/50'>
-                        {(event.gallery?.length ?? 0) + 1}{' '}
-                        {(event.gallery?.length ?? 0) === 0
-                          ? 'imagem'
-                          : 'imagens'}
-                        {' · '}
-                        {event.occurrences?.length ?? 0}{' '}
-                        {(event.occurrences?.length ?? 0) === 1
-                          ? 'ocorrência'
-                          : 'ocorrências'}
-                      </p>
-                    </div>
-
-                    <div className='flex shrink-0 gap-2 sm:flex-col sm:justify-center'>
-                      <button
-                        type='button'
-                        className='btn btn-sm btn-outline'
-                        onClick={() => editEvent(event)}>
-                        <Pencil size={15} />
-                        Editar
-                      </button>
-
-                      <button
-                        type='button'
-                        className='btn btn-sm btn-error btn-outline'
-                        onClick={() => void deleteEvent(event)}>
-                        <Trash2 size={15} />
-                        Excluir
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
+      {/* VISUALIZAÇÃO AMPLIADA */}
       {activePreview && previewIndex !== null && (
         <div
           className='fixed inset-0 z-[9999] flex items-center justify-center bg-black/95 p-4'
@@ -1574,14 +1486,6 @@ export function EventManager() {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function CalendarDaysIcon() {
-  return (
-    <div className='flex size-12 items-center justify-center rounded-full bg-base-200 text-base-content/50'>
-      <Images size={24} />
     </div>
   )
 }

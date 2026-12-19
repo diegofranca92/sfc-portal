@@ -1,8 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { ChangeEvent, useMemo, useState } from 'react'
 
-type ImportCollection = 'attractions' | 'cultural-groups'
+type ImportCollection = 'attractions' | 'cultural-groups' | 'events'
+type ImportAction = 'preview' | 'import'
+
+type ImportStatus = 'ready' | 'duplicate' | 'invalid'
 
 interface ImportRecord {
   title?: string
@@ -10,17 +13,11 @@ interface ImportRecord {
   [key: string]: unknown
 }
 
-interface ImportPayload {
-  metadata?: Record<string, unknown>
-  attractions: ImportRecord[]
-  culturalGroups: ImportRecord[]
-}
-
 interface ImportItem {
   collection: ImportCollection
   title: string
   slug: string
-  status: 'ready' | 'duplicate' | 'invalid'
+  status: ImportStatus
   reason?: string
 }
 
@@ -29,81 +26,146 @@ interface ImportSummary {
   ready: number
   duplicates: number
   invalid: number
-  attractions: number
-  culturalGroups: number
 }
 
-interface PreviewResponse {
-  success: boolean
-  summary: ImportSummary
-  items: ImportItem[]
+interface ImportResponse {
+  success?: boolean
+  collection?: ImportCollection
+  summary?: ImportSummary
+  items?: ImportItem[]
+  imported?: number
+  skipped?: number
+  message?: string
+  error?: string
+}
+
+const COLLECTION_OPTIONS: {
+  value: ImportCollection
+  label: string
+  description: string
+}[] = [
+  {
+    value: 'attractions',
+    label: 'Atrativos turísticos',
+    description: 'Importe os registros da coleção de atrações turísticas.'
+  },
+  {
+    value: 'cultural-groups',
+    label: 'Grupos culturais',
+    description: 'Importe os registros de grupos e manifestações culturais.'
+  },
+  {
+    value: 'events',
+    label: 'Eventos',
+    description: 'Importe festas populares, eventos culturais e religiosos.'
+  }
+]
+
+const STATUS_LABELS: Record<ImportStatus, string> = {
+  ready: 'Pronto para importar',
+  duplicate: 'Duplicado',
+  invalid: 'Inválido'
+}
+
+const STATUS_CLASSES: Record<ImportStatus, string> = {
+  ready: 'badge-success',
+  duplicate: 'badge-warning',
+  invalid: 'badge-error'
 }
 
 export default function ImportacaoPage() {
+  const [collection, setCollection] = useState<ImportCollection>('events')
+
+  const [records, setRecords] = useState<ImportRecord[]>([])
   const [fileName, setFileName] = useState('')
-  const [payload, setPayload] = useState<ImportPayload | null>(null)
-  const [preview, setPreview] = useState<PreviewResponse | null>(null)
+  const [summary, setSummary] = useState<ImportSummary | null>(null)
+  const [items, setItems] = useState<ImportItem[]>([])
   const [loading, setLoading] = useState(false)
-  const [imported, setImported] = useState<number | null>(null)
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [completed, setCompleted] = useState(false)
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+  const selectedOption = useMemo(
+    () => COLLECTION_OPTIONS.find(option => option.value === collection),
+    [collection]
+  )
 
+  const canImport = Boolean(
+    records.length > 0 && summary && summary.ready > 0 && !loading && !completed
+  )
+
+  function resetResults() {
+    setSummary(null)
+    setItems([])
+    setMessage('')
     setError('')
-    setSuccess('')
-    setPreview(null)
-    setImported(null)
-    setPayload(null)
+    setCompleted(false)
+  }
+
+  function handleCollectionChange(value: ImportCollection) {
+    setCollection(value)
+    setRecords([])
     setFileName('')
+    resetResults()
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
 
     if (!file) return
 
-    if (!file.name.toLowerCase().endsWith('.json')) {
-      setError('Selecione um arquivo com extensão .json.')
-      event.target.value = ''
-      return
-    }
+    resetResults()
+    setRecords([])
+    setFileName(file.name)
 
     try {
       const content = await file.text()
-      const parsed = JSON.parse(content) as Partial<ImportPayload>
+      const parsed: unknown = JSON.parse(content)
 
-      if (
-        !Array.isArray(parsed.attractions) ||
-        !Array.isArray(parsed.culturalGroups)
-      ) {
+      if (!Array.isArray(parsed)) {
         throw new Error(
-          'O arquivo precisa conter os arrays attractions e culturalGroups.'
+          'O JSON precisa ser um array de registros, começando com [ e terminando com ].'
         )
       }
 
-      setPayload({
-        metadata: parsed.metadata,
-        attractions: parsed.attractions,
-        culturalGroups: parsed.culturalGroups
-      })
+      if (parsed.length === 0) {
+        throw new Error('O arquivo JSON está vazio.')
+      }
 
-      setFileName(file.name)
-    } catch (err) {
+      if (
+        !parsed.every(
+          item =>
+            item !== null && typeof item === 'object' && !Array.isArray(item)
+        )
+      ) {
+        throw new Error('Todos os itens do array precisam ser objetos JSON.')
+      }
+
+      setRecords(parsed as ImportRecord[])
+      setMessage(
+        `${parsed.length} registros carregados. Faça a prévia antes de importar.`
+      )
+    } catch (fileError) {
+      setFileName('')
       setError(
-        err instanceof Error
-          ? err.message
+        fileError instanceof Error
+          ? fileError.message
           : 'Não foi possível ler o arquivo JSON.'
       )
-      event.target.value = ''
     }
+
+    event.target.value = ''
   }
 
-  async function analyzeImport() {
-    if (!payload) return
+  async function executeImport(action: ImportAction) {
+    if (records.length === 0) {
+      setError('Selecione um arquivo JSON antes de continuar.')
+      return
+    }
 
     setLoading(true)
     setError('')
-    setSuccess('')
-    setPreview(null)
-    setImported(null)
+    setMessage('')
 
     try {
       const response = await fetch('/api/admin/import', {
@@ -112,155 +174,277 @@ export default function ImportacaoPage() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          action: 'preview',
-          payload
+          action,
+          collection,
+          records
         })
       })
 
-      const data = await response.json()
+      const result = (await response.json()) as ImportResponse
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Falha ao analisar o arquivo.')
+      if (!response.ok || !result.success) {
+        setSummary(result.summary ?? null)
+        setItems(result.items ?? [])
+        throw new Error(result.error ?? 'Não foi possível concluir a operação.')
       }
 
-      setPreview(data as PreviewResponse)
-    } catch (err) {
+      if (action === 'preview') {
+        setSummary(result.summary ?? null)
+        setItems(result.items ?? [])
+        setCompleted(false)
+
+        setMessage(
+          'Prévia concluída. Confira os registros e importe somente os válidos.'
+        )
+
+        return
+      }
+
+      setSummary(result.summary ?? null)
+      setItems(result.items ?? [])
+      setCompleted(true)
+
+      setMessage(
+        result.message ??
+          `${result.imported ?? 0} registros importados com sucesso.`
+      )
+    } catch (requestError) {
       setError(
-        err instanceof Error ? err.message : 'Erro ao analisar o arquivo.'
+        requestError instanceof Error
+          ? requestError.message
+          : 'Ocorreu um erro durante a importação.'
       )
     } finally {
       setLoading(false)
     }
-  }
-
-  async function confirmImport() {
-    if (!payload || !preview || preview.summary.ready === 0) return
-
-    const confirmed = window.confirm(
-      `Confirma a importação de ${preview.summary.ready} registros? Os registros existentes serão preservados e não serão sobrescritos.`
-    )
-
-    if (!confirmed) return
-
-    setLoading(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      const response = await fetch('/api/admin/import', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          action: 'import',
-          payload
-        })
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Falha ao importar os registros.')
-      }
-
-      setImported(data.imported)
-      setSuccess(data.message)
-      setPreview(null)
-      setPayload(null)
-      setFileName('')
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Erro durante a importação.'
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  function getStatusBadge(status: ImportItem['status']) {
-    const styles = {
-      ready: 'badge-success',
-      duplicate: 'badge-warning',
-      invalid: 'badge-error'
-    }
-
-    const labels = {
-      ready: 'Pronto',
-      duplicate: 'Duplicado',
-      invalid: 'Inválido'
-    }
-
-    return (
-      <span className={`badge ${styles[status]} badge-outline`}>
-        {labels[status]}
-      </span>
-    )
   }
 
   return (
-    <main className='space-y-6'>
-      <div>
-        <h1 className='text-2xl font-bold'>Importação do inventário</h1>
-        <p className='mt-1 text-sm text-base-content/70'>
-          Importe atrações turísticas e grupos culturais em lote para o
-          Firestore.
+    <main className='space-y-6 p-4 md:p-6'>
+      <div className='space-y-2'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <h1 className='text-2xl font-bold text-base-content'>
+            Importação de conteúdo
+          </h1>
+
+          <span className='badge badge-neutral'>Administração</span>
+        </div>
+
+        <p className='max-w-3xl text-sm text-base-content/70'>
+          Importe dados em lote para o portal. Cada operação trabalha com apenas
+          um tipo de conteúdo, permitindo importar atrações, grupos culturais e
+          eventos separadamente.
         </p>
       </div>
 
-      <section className='card border border-base-300 bg-base-100'>
-        <div className='card-body gap-4'>
-          <div>
-            <h2 className='card-title text-lg'>Arquivo JSON</h2>
-            <p className='text-sm text-base-content/70'>
-              Selecione o arquivo do inventário para começar.
-            </p>
-          </div>
-
-          <input
-            type='file'
-            accept='.json,application/json'
-            className='file-input file-input-bordered w-full max-w-xl'
-            onChange={handleFileChange}
-            disabled={loading}
-          />
-
-          {fileName && (
-            <div className='flex flex-wrap items-center gap-2 text-sm'>
-              <span className='font-medium'>Arquivo selecionado:</span>
-              <span>{fileName}</span>
+      <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)]'>
+        <section className='card border border-base-300 bg-base-100 shadow-sm'>
+          <div className='card-body gap-5'>
+            <div>
+              <h2 className='card-title text-lg'>1. Tipo de conteúdo</h2>
+              <p className='mt-1 text-sm text-base-content/60'>
+                Escolha qual coleção receberá os registros deste arquivo.
+              </p>
             </div>
-          )}
 
-          {payload && (
-            <div className='flex flex-wrap gap-3 text-sm'>
-              <span className='badge badge-outline'>
-                {payload.attractions.length} atrações
-              </span>
-              <span className='badge badge-outline'>
-                {payload.culturalGroups.length} grupos culturais
-              </span>
+            <div className='grid gap-3'>
+              {COLLECTION_OPTIONS.map(option => (
+                <label
+                  key={option.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                    collection === option.value
+                      ? 'border-primary bg-primary/5'
+                      : 'border-base-300 hover:bg-base-200/50'
+                  }`}>
+                  <input
+                    type='radio'
+                    name='import-collection'
+                    className='radio radio-primary mt-1'
+                    value={option.value}
+                    checked={collection === option.value}
+                    onChange={() => handleCollectionChange(option.value)}
+                    disabled={loading}
+                  />
+
+                  <span className='min-w-0'>
+                    <span className='block font-semibold'>{option.label}</span>
+
+                    <span className='mt-1 block text-sm text-base-content/60'>
+                      {option.description}
+                    </span>
+                  </span>
+                </label>
+              ))}
             </div>
-          )}
 
-          <div className='card-actions'>
-            <button
-              type='button'
-              className='btn btn-primary'
-              onClick={analyzeImport}
-              disabled={!payload || loading}>
-              {loading ? (
-                <>
-                  <span className='loading loading-spinner loading-sm' />
-                  Analisando...
-                </>
-              ) : (
-                'Analisar arquivo'
+            <div className='divider my-0' />
+
+            <div className='space-y-3'>
+              <div>
+                <h2 className='card-title text-lg'>2. Arquivo JSON</h2>
+                <p className='mt-1 text-sm text-base-content/60'>
+                  Selecione um arquivo contendo um array de registros.
+                </p>
+              </div>
+
+              <label
+                htmlFor='import-json'
+                className='flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-base-300 bg-base-200/30 p-5 text-center transition-colors hover:border-primary hover:bg-primary/5'>
+                <span className='text-3xl' aria-hidden='true'>
+                  📄
+                </span>
+
+                <span className='mt-2 font-semibold'>
+                  Selecionar arquivo JSON
+                </span>
+
+                <span className='mt-1 text-xs text-base-content/60'>
+                  Formato .json
+                </span>
+
+                <input
+                  id='import-json'
+                  type='file'
+                  accept='.json,application/json'
+                  className='hidden'
+                  onChange={handleFileChange}
+                  disabled={loading}
+                />
+              </label>
+
+              {fileName && (
+                <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 p-3'>
+                  <div className='min-w-0'>
+                    <p className='truncate text-sm font-medium'>{fileName}</p>
+                    <p className='text-xs text-base-content/60'>
+                      {records.length} registros carregados
+                    </p>
+                  </div>
+
+                  <button
+                    type='button'
+                    className='btn btn-ghost btn-sm'
+                    onClick={() => {
+                      setRecords([])
+                      setFileName('')
+                      resetResults()
+                    }}
+                    disabled={loading}>
+                    Remover
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
+
+            <div className='divider my-0' />
+
+            <div>
+              <h2 className='card-title text-lg'>3. Processamento</h2>
+              <p className='mt-1 text-sm text-base-content/60'>
+                Primeiro confira a prévia. A importação só grava os registros
+                válidos e não duplicados.
+              </p>
+
+              <div className='mt-4 flex flex-wrap gap-2'>
+                <button
+                  type='button'
+                  className='btn btn-outline btn-primary'
+                  onClick={() => executeImport('preview')}
+                  disabled={records.length === 0 || loading}>
+                  {loading ? (
+                    <span className='loading loading-spinner loading-sm' />
+                  ) : null}
+                  Gerar prévia
+                </button>
+
+                <button
+                  type='button'
+                  className='btn btn-primary'
+                  onClick={() => executeImport('import')}
+                  disabled={!canImport}>
+                  {loading ? (
+                    <span className='loading loading-spinner loading-sm' />
+                  ) : null}
+                  Importar registros válidos
+                </button>
+              </div>
+
+              {!summary && records.length > 0 && (
+                <p className='mt-3 text-xs text-warning'>
+                  Gere a prévia para verificar duplicidades e registros
+                  inválidos antes de importar.
+                </p>
+              )}
+
+              {completed && (
+                <p className='mt-3 text-xs text-success'>
+                  Esta operação já foi concluída. Para importar outro arquivo,
+                  selecione um novo JSON.
+                </p>
+              )}
+            </div>
           </div>
+        </section>
+
+        <aside className='space-y-4'>
+          <section className='card border border-base-300 bg-base-100 shadow-sm'>
+            <div className='card-body'>
+              <h2 className='card-title text-lg'>Resumo da operação</h2>
+
+              <p className='text-sm text-base-content/60'>
+                {selectedOption?.label}
+              </p>
+
+              {summary ? (
+                <div className='mt-2 grid grid-cols-2 gap-3'>
+                  <SummaryCard label='Total' value={summary.total} />
+                  <SummaryCard
+                    label='Prontos'
+                    value={summary.ready}
+                    color='text-success'
+                  />
+                  <SummaryCard
+                    label='Duplicados'
+                    value={summary.duplicates}
+                    color='text-warning'
+                  />
+                  <SummaryCard
+                    label='Inválidos'
+                    value={summary.invalid}
+                    color='text-error'
+                  />
+                </div>
+              ) : (
+                <div className='rounded-lg bg-base-200/60 p-4 text-sm text-base-content/60'>
+                  Carregue um arquivo e gere a prévia para visualizar o
+                  resultado da validação.
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className='card border border-base-300 bg-base-100 shadow-sm'>
+            <div className='card-body gap-3'>
+              <h2 className='card-title text-lg'>Regras da importação</h2>
+
+              <ul className='list-disc space-y-2 pl-5 text-sm text-base-content/70'>
+                <li>Os registros são criados como rascunho.</li>
+                <li>Slugs já existentes não são importados novamente.</li>
+                <li>Registros inválidos são ignorados.</li>
+                <li>Os campos de auditoria são gerados pelo servidor.</li>
+                <li>O ID do documento é gerado pelo Firestore.</li>
+                <li>Somente a coleção selecionada é alterada.</li>
+              </ul>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      {message && (
+        <div className='alert alert-success'>
+          <span>{message}</span>
         </div>
-      </section>
+      )}
 
       {error && (
         <div className='alert alert-error'>
@@ -268,156 +452,82 @@ export default function ImportacaoPage() {
         </div>
       )}
 
-      {success && (
-        <div className='alert alert-success'>
-          <span>{success}</span>
-        </div>
-      )}
-
-      {imported !== null && (
-        <section className='card border border-base-300 bg-base-100'>
-          <div className='card-body'>
-            <h2 className='card-title'>Importação concluída</h2>
-            <p>
-              Foram adicionados <strong>{imported}</strong> registros ao
-              Firestore.
-            </p>
-            <p className='text-sm text-base-content/70'>
-              Todos foram salvos como rascunhos. Nenhum conteúdo foi publicado
-              automaticamente.
-            </p>
-          </div>
-        </section>
-      )}
-
-      {preview && (
-        <>
-          <section className='card border border-base-300 bg-base-100'>
-            <div className='card-body gap-4'>
+      {items.length > 0 && (
+        <section className='card border border-base-300 bg-base-100 shadow-sm'>
+          <div className='card-body gap-4'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
               <div>
-                <h2 className='card-title'>Resultado da análise</h2>
-                <p className='text-sm text-base-content/70'>
-                  Confira os registros antes de confirmar a operação.
+                <h2 className='card-title text-lg'>Registros analisados</h2>
+                <p className='text-sm text-base-content/60'>
+                  Resultado da validação do arquivo selecionado.
                 </p>
               </div>
 
-              <div className='grid grid-cols-2 gap-3 md:grid-cols-5'>
-                <div className='stat rounded-box bg-base-200 p-3'>
-                  <div className='stat-title'>Total</div>
-                  <div className='stat-value text-2xl'>
-                    {preview.summary.total}
-                  </div>
-                </div>
-
-                <div className='stat rounded-box bg-base-200 p-3'>
-                  <div className='stat-title'>Prontos</div>
-                  <div className='stat-value text-2xl text-success'>
-                    {preview.summary.ready}
-                  </div>
-                </div>
-
-                <div className='stat rounded-box bg-base-200 p-3'>
-                  <div className='stat-title'>Duplicados</div>
-                  <div className='stat-value text-2xl text-warning'>
-                    {preview.summary.duplicates}
-                  </div>
-                </div>
-
-                <div className='stat rounded-box bg-base-200 p-3'>
-                  <div className='stat-title'>Inválidos</div>
-                  <div className='stat-value text-2xl text-error'>
-                    {preview.summary.invalid}
-                  </div>
-                </div>
-
-                <div className='stat rounded-box bg-base-200 p-3'>
-                  <div className='stat-title'>Atrações</div>
-                  <div className='stat-value text-2xl'>
-                    {preview.summary.attractions}
-                  </div>
-                </div>
-              </div>
-
-              <div className='flex flex-wrap gap-2 text-sm'>
-                <span className='badge badge-outline'>
-                  {preview.summary.attractions} atrações prontas
-                </span>
-                <span className='badge badge-outline'>
-                  {preview.summary.culturalGroups} grupos prontos
-                </span>
-              </div>
+              <span className='badge badge-neutral'>
+                {items.length} registros
+              </span>
             </div>
-          </section>
 
-          <section className='card border border-base-300 bg-base-100'>
-            <div className='card-body gap-4'>
-              <h2 className='card-title'>Registros identificados</h2>
+            <div className='overflow-x-auto'>
+              <table className='table table-zebra'>
+                <thead>
+                  <tr>
+                    <th>Registro</th>
+                    <th>Slug</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
 
-              <div className='max-h-[520px] overflow-auto'>
-                <table className='table table-zebra table-sm'>
-                  <thead className='sticky top-0 z-10 bg-base-200'>
-                    <tr>
-                      <th>Nome</th>
-                      <th>Tipo</th>
-                      <th>Slug</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
+                <tbody>
+                  {items.map((item, index) => (
+                    <tr key={`${item.slug}-${index}`}>
+                      <td className='min-w-48'>
+                        <span className='font-medium'>{item.title}</span>
 
-                  <tbody>
-                    {preview.items.map((item, index) => (
-                      <tr key={`${item.collection}-${item.slug}-${index}`}>
-                        <td>
-                          <div className='font-medium'>{item.title}</div>
-                          {item.reason && (
-                            <div className='text-xs text-base-content/60'>
-                              {item.reason}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          {item.collection === 'attractions'
-                            ? 'Atração'
-                            : 'Grupo cultural'}
-                        </td>
-                        <td className='max-w-40 break-all text-xs'>
+                        {item.reason && (
+                          <span className='mt-1 block max-w-sm text-xs text-base-content/60'>
+                            {item.reason}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className='max-w-56'>
+                        <span className='break-all text-xs'>
                           {item.slug || '—'}
-                        </td>
-                        <td>{getStatusBadge(item.status)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </span>
+                      </td>
 
-              <div className='card-actions justify-end'>
-                <button
-                  type='button'
-                  className='btn btn-ghost'
-                  onClick={() => setPreview(null)}
-                  disabled={loading}>
-                  Cancelar
-                </button>
-
-                <button
-                  type='button'
-                  className='btn btn-primary'
-                  onClick={confirmImport}
-                  disabled={loading || preview.summary.ready === 0}>
-                  {loading ? (
-                    <>
-                      <span className='loading loading-spinner loading-sm' />
-                      Importando...
-                    </>
-                  ) : (
-                    `Confirmar importação (${preview.summary.ready})`
-                  )}
-                </button>
-              </div>
+                      <td>
+                        <span
+                          className={`badge ${STATUS_CLASSES[item.status]}`}>
+                          {STATUS_LABELS[item.status]}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </section>
-        </>
+          </div>
+        </section>
       )}
     </main>
+  )
+}
+
+function SummaryCard({
+  label,
+  value,
+  color = 'text-base-content'
+}: {
+  label: string
+  value: number
+  color?: string
+}) {
+  return (
+    <div className='rounded-lg bg-base-200/60 p-3'>
+      <p className='text-xs text-base-content/60'>{label}</p>
+      <p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p>
+    </div>
   )
 }
