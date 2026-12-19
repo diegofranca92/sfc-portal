@@ -1,0 +1,878 @@
+[
+  {
+    "id": "festa-do-cais-corrida-de-canoas",
+    "title": "Festa do Cais e Corrida de Canoas",
+    "slug": "festa-do-cais-corrida-de-canoas",
+    "description": "Celebração tradicional ligada à relação histórica de São Francisco do Conde com o mar e à prática da canoagem. Registros históricos apontam a realização de corrida de canoas na orla, com participação de comunidades marítimas.",
+    "excerpt": "Uma tradição franciscana ligada ao mar e às corridas de canoas.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "organizer": "",
+    "organizationContact": "",
+    "occurrences": [
+      {
+        "id": "festa-do-cais-2027",
+        "startsAt": "2027-01-01T09:00:00-03:00",
+        "location": "Orla marítima de São Francisco do Conde",
+        "status": "scheduled",
+        "notes": "Data tradicional registrada em fontes históricas. A edição e a programação de 2027 ainda precisam ser confirmadas."
+      }
+    ],
+    "registrationUrl": "",
+    "ticketInformation": "",
+    "accessibilityInformation": "",
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-reis",
+    "title": "Festa de Reis",
+    "slug": "festa-de-reis",
+    "description": "Manifestação do ciclo natalino que reúne apresentações de ternos de Reis e manifestações tradicionais ligadas à celebração do nascimento de Jesus. A festa integra a memória cultural e religiosa do município.",
+    "excerpt": "Ternos de Reis e tradições populares do ciclo natalino franciscano.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "festa-de-reis-2027",
+        "startsAt": "2027-01-06T09:00:00-03:00",
+        "location": "Sede",
+        "status": "scheduled",
+        "notes": "Data tradicional de 6 de janeiro. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-goncalo",
+    "title": "Festa de São Gonçalo",
+    "slug": "festa-de-sao-goncalo",
+    "description": "Festejo em homenagem a São Gonçalo, padroeiro de São Francisco do Conde. A celebração tradicional inclui atividades religiosas, procissão, manifestações culturais, atrações musicais e comidas típicas.",
+    "excerpt": "A festa do padroeiro de São Francisco do Conde.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 1,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-goncalo-2027",
+        "startsAt": "2027-01-28T09:00:00-03:00",
+        "location": "Centro / Sede",
+        "status": "scheduled",
+        "notes": "Feriado municipal e data tradicional do padroeiro. A programação de 2027 ainda precisa ser confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-nossa-senhora-do-monte",
+    "title": "Festa de Nossa Senhora do Monte",
+    "slug": "festa-de-nossa-senhora-do-monte",
+    "description": "Festejo religioso realizado no Quilombo Monte Recôncavo. A tradição inclui novenário, lavagem, esmola cantada, visita às casas para arrecadação de donativos, manifestações culturais e procissão.",
+    "excerpt": "Fé, lavagem e esmola cantada no Monte Recôncavo.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 2,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "nossa-senhora-do-monte-2027",
+        "startsAt": "2027-02-02T09:00:00-03:00",
+        "location": "Monte Recôncavo",
+        "status": "scheduled",
+        "notes": "A celebração é tradicionalmente realizada em 2 de fevereiro, com atividades preparatórias em janeiro. Programação de 2027 não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-nossa-senhora-da-piedade",
+    "title": "Festa de Nossa Senhora da Piedade",
+    "slug": "festa-de-nossa-senhora-da-piedade",
+    "description": "Festejo religioso tradicional da localidade do Madruga, com missa festiva, procissão terrestre e atividades populares. Registros históricos também identificam a lavagem da igreja como parte da celebração.",
+    "excerpt": "Celebração religiosa tradicional da comunidade do Madruga.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "iemanja-da-sirilandia",
+    "title": "Iemanjá da Sirilândia",
+    "slug": "iemanja-da-sirilandia",
+    "description": "Manifestação popular e religiosa ligada às homenagens a Iemanjá, reunindo grupos culturais na região da orla. A celebração aparece nos registros do inventário cultural do município.",
+    "excerpt": "Homenagens a Iemanjá e manifestações culturais na Sirilândia.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "iemanja-sirilandia-2027",
+        "startsAt": "2027-02-02T09:00:00-03:00",
+        "location": "Sirilândia / Orla",
+        "status": "scheduled",
+        "notes": "Data de referência registrada no inventário cultural. A realização e a programação de 2027 precisam ser confirmadas."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "lavagem-do-engenho-de-baixo",
+    "title": "Lavagem do Engenho de Baixo",
+    "slug": "lavagem-do-engenho-de-baixo",
+    "description": "Manifestação religiosa e popular realizada no Engenho de Baixo em homenagem a Nossa Senhora da Conceição. Os registros históricos mencionam lavagem e apresentações musicais.",
+    "excerpt": "Tradição religiosa e popular do Engenho de Baixo.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "santo-antonio-dos-navegantes",
+    "title": "Festa de Santo Antônio dos Navegantes",
+    "slug": "festa-de-santo-antonio-dos-navegantes",
+    "description": "Festejo religioso e popular da Ilha das Fontes. A celebração possui forte relação com a vida marítima das comunidades da Baía de Todos os Santos e inclui procissão marítima, missa e festa de largo.",
+    "excerpt": "Procissão marítima e celebração de Santo Antônio na Ilha das Fontes.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 3,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "carnaval-cultural-franciscano",
+    "title": "Carnaval Cultural Franciscano",
+    "slug": "carnaval-cultural-franciscano",
+    "description": "Festa popular marcada por manifestações tradicionais do município, como Mandu, Capabode, Amigo-Folhagem, Meninos da Lama, Nega Maluca, Bumba Meu Boi, caretas, charangas, samba de roda e outras expressões da cultura franciscana.",
+    "excerpt": "O Carnaval Cultural valoriza as manifestações populares e a identidade franciscana.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 4,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-jesus-misericordioso",
+    "title": "Festa de Jesus Misericordioso",
+    "slug": "festa-de-jesus-misericordioso",
+    "description": "Celebração religiosa instituída no calendário municipal por lei. É realizada anualmente no primeiro domingo após o Domingo de Páscoa, na Capela de Jesus Misericordioso, no bairro Nova São Francisco.",
+    "excerpt": "Festa religiosa realizada no primeiro domingo após a Páscoa.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "emancipacao-politica",
+    "title": "Emancipação Política de São Francisco do Conde",
+    "slug": "emancipacao-politica",
+    "description": "Celebração cívica da elevação de São Francisco do Conde à categoria de cidade, tradicionalmente comemorada no mês de março.",
+    "excerpt": "Comemoração da emancipação política do município.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Institucional",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "emancipacao-2027",
+        "startsAt": "2027-03-30T09:00:00-03:00",
+        "location": "São Francisco do Conde",
+        "status": "scheduled",
+        "notes": "Data tradicional de 30 de março. Programação oficial de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "dia-municipal-da-cultura",
+    "title": "Dia Municipal da Cultura",
+    "slug": "dia-municipal-da-cultura",
+    "description": "Data dedicada à valorização da cultura franciscana, dos artistas, grupos culturais, mestres e agentes responsáveis pela preservação e difusão das manifestações culturais do município.",
+    "excerpt": "Celebração da cultura, da memória e dos artistas franciscanos.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Cultura",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "dia-cultura-2027",
+        "startsAt": "2027-03-31T09:00:00-03:00",
+        "location": "São Francisco do Conde",
+        "status": "scheduled",
+        "notes": "Data municipal de 31 de março. A programação de 2027 ainda precisa ser confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "santo-antonio",
+    "title": "Festejos de Santo Antônio",
+    "slug": "festejos-de-santo-antonio",
+    "description": "Celebração religiosa tradicional em homenagem a Santo Antônio, com trezena, atividades comunitárias, manifestações de fé e procissão. Os registros históricos apontam a realização de festejos na sede e em outras localidades.",
+    "excerpt": "Trezena, devoção e tradição em homenagem a Santo Antônio.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "santo-antonio-2027",
+        "startsAt": "2027-06-13T09:00:00-03:00",
+        "location": "Sede",
+        "status": "scheduled",
+        "notes": "Data tradicional de Santo Antônio. A programação e a procissão podem ocorrer em dias diferentes; confirmar com a organização."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "sao-joao",
+    "title": "Festejos Juninos e São João",
+    "slug": "festejos-juninos-sao-joao",
+    "description": "Celebrações juninas realizadas na sede e em diferentes localidades do município, com forró, música, comidas típicas, encontros comunitários e manifestações populares.",
+    "excerpt": "Tradição junina, forró e celebrações populares.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 5,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-joao-2027",
+        "startsAt": "2027-06-24T18:00:00-03:00",
+        "location": "Sede e localidades do município",
+        "status": "scheduled",
+        "notes": "Data tradicional de São João. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "arraia-joias-do-reconcavo",
+    "title": "Arraiá Joias do Recôncavo",
+    "slug": "arraia-joias-do-reconcavo",
+    "description": "Evento junino municipal que integra o calendário de festas populares, reunindo programação musical e manifestações culturais durante o período dos festejos de São João.",
+    "excerpt": "Festa junina municipal de São Francisco do Conde.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 6,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "santa-mazorra",
+    "title": "Festa de Santa Mazorra",
+    "slug": "festa-de-santa-mazorra",
+    "description": "Manifestação popular tradicional do período junino, especialmente associada ao bairro de Santo Estevão. A festa envolve uma boneca conduzida pelas ruas, cantos, samba e esmola cantada, preservando uma expressão singular da cultura popular local.",
+    "excerpt": "Esmola cantada e tradição popular de Santo Estevão.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 7,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "santa-mazorra-2027",
+        "startsAt": "2027-07-02T09:00:00-03:00",
+        "location": "Santo Estevão",
+        "status": "scheduled",
+        "notes": "Referência histórica indica festejos no período entre São João e 2 de julho. A edição de 2027 ainda precisa ser confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festejos-29-de-junho",
+    "title": "Festejos de 29 de Junho",
+    "slug": "festejos-de-29-de-junho",
+    "description": "Data maior da cidadania franciscana, dedicada à memória dos heróis locais que participaram das lutas pela Independência da Bahia. A programação cívica e cultural integra o calendário oficial municipal.",
+    "excerpt": "Celebração cívica da história e da cidadania franciscana.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 8,
+    "category": "Institucional",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "vinte-nove-junho-2027",
+        "startsAt": "2027-06-29T09:00:00-03:00",
+        "location": "Centro / Sede",
+        "status": "scheduled",
+        "notes": "Feriado municipal e data cívica fixa. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-bento",
+    "title": "Festa de São Bento",
+    "slug": "festa-de-sao-bento",
+    "description": "Festejo religioso em homenagem a São Bento, reconhecido por lei municipal como evento do calendário de São Francisco do Conde. A tradição também aparece associada à antiga corrida de canoas.",
+    "excerpt": "Festa de São Bento, celebrada oficialmente em julho.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-bento-2027",
+        "startsAt": "2027-07-11T09:00:00-03:00",
+        "location": "São Francisco do Conde",
+        "status": "scheduled",
+        "notes": "A Lei Municipal nº 574/2019 institui a comemoração anual em 11 de julho. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-roque-do-macaco",
+    "title": "Festa de São Roque do Macaco",
+    "slug": "festa-de-sao-roque-do-macaco",
+    "description": "Festejo religioso realizado na localidade do Macaco em homenagem a São Roque, com devoção e procissão. A celebração é registrada em inventários e documentos históricos do município.",
+    "excerpt": "Festa de São Roque na localidade do Macaco.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-roque-macaco-2027",
+        "startsAt": "2027-08-16T09:00:00-03:00",
+        "location": "Macaco",
+        "status": "scheduled",
+        "notes": "Data tradicional indicada em registros históricos. A programação de 2027 ainda precisa ser confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-roque-da-muribeca",
+    "title": "Festa de São Roque da Muribeca",
+    "slug": "festa-de-sao-roque-da-muribeca",
+    "description": "Festejo religioso da comunidade da Muribeca, com missa, procissão e lavagem da igreja. Registros históricos mencionam também a prática de esmola cantada nos domingos que antecedem a festa.",
+    "excerpt": "Devoção, procissão e lavagem na comunidade da Muribeca.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-roque-muribeca-2027",
+        "startsAt": "2027-09-16T09:00:00-03:00",
+        "location": "Muribeca",
+        "status": "scheduled",
+        "notes": "Data tradicional apontada em inventário histórico. Confirmar a data e a programação da próxima edição."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-roque-ilha-do-paty",
+    "title": "Festa de São Roque dos Navegantes",
+    "slug": "festa-de-sao-roque-dos-navegantes",
+    "description": "Festejo religioso e popular da Ilha do Paty, com novena, procissão terrestre, lavagem e manifestações culturais, incluindo samba de roda. A festa é tradicionalmente associada ao último sábado de setembro.",
+    "excerpt": "Fé, lavagem e manifestações culturais na Ilha do Paty.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 9,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "lavagem-da-ilha-do-paty",
+    "title": "Lavagem da Ilha do Paty",
+    "slug": "lavagem-da-ilha-do-paty",
+    "description": "Manifestação religiosa e popular associada aos festejos de São Roque dos Navegantes. A celebração reúne comunidade, procissão, lavagem, filarmônicas, bandas e manifestações culturais.",
+    "excerpt": "Uma das tradicionais lavagens das comunidades insulares.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-cosme-e-damiao-lindroamor",
+    "title": "Festa de São Cosme e Damião e Caruru do Lindroamor",
+    "slug": "festa-de-sao-cosme-e-damiao-lindroamor",
+    "description": "Celebração religiosa e cultural associada ao caruru de São Cosme e Damião e à atuação do Lindroamor Axé. A tradição inclui esmola cantada, arrecadação comunitária, samba e distribuição de caruru.",
+    "excerpt": "Caruru, esmola cantada e tradição do Lindroamor Axé.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 10,
+    "category": "Cultura",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "cosme-damiao-2027",
+        "startsAt": "2027-09-27T09:00:00-03:00",
+        "location": "Sede",
+        "status": "scheduled",
+        "notes": "Data tradicional de 27 de setembro. A programação e a realização do caruru em 2027 ainda precisam ser confirmadas."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "concurso-de-bandas-e-fanfarras",
+    "title": "Concurso de Bandas e Fanfarras",
+    "slug": "concurso-de-bandas-e-fanfarras",
+    "description": "Evento cultural que reúne bandas e fanfarras de diferentes municípios, valorizando a formação musical, a cultura das filarmônicas e a participação de jovens músicos.",
+    "excerpt": "Encontro de bandas e fanfarras na cidade.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Música",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "semana-da-cultura-evangelica",
+    "title": "Semana da Cultura e dos Movimentos Evangélicos",
+    "slug": "semana-da-cultura-e-dos-movimentos-evangelicos",
+    "description": "Semana dedicada à valorização da cultura e dos movimentos evangélicos, com atividades religiosas, apresentações musicais e ações comunitárias.",
+    "excerpt": "Celebração da cultura e dos movimentos evangélicos.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-sao-francisco-de-assis",
+    "title": "Festa de São Francisco de Assis",
+    "slug": "festa-de-sao-francisco-de-assis",
+    "description": "Celebração religiosa dedicada a São Francisco de Assis, orago que dá nome ao município. A data integra o calendário oficial de feriados municipais.",
+    "excerpt": "Festejo do orago de São Francisco do Conde.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "sao-francisco-2027",
+        "startsAt": "2027-10-04T09:00:00-03:00",
+        "location": "São Francisco do Conde",
+        "status": "scheduled",
+        "notes": "Feriado municipal de 4 de outubro. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-nossa-senhora-do-amparo",
+    "title": "Festa de Nossa Senhora do Amparo",
+    "slug": "festa-de-nossa-senhora-do-amparo",
+    "description": "Festejo religioso da comunidade de Paramirim, com missa e procissão terrestre em homenagem a Nossa Senhora do Amparo.",
+    "excerpt": "Celebração religiosa tradicional de Paramirim.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-nossa-senhora-de-fatima-campinas",
+    "title": "Festa de Nossa Senhora de Fátima de Campinas",
+    "slug": "festa-de-nossa-senhora-de-fatima-campinas",
+    "description": "Festejo religioso da comunidade de Campinas, com missa, lavagem e atividades populares em homenagem a Nossa Senhora de Fátima.",
+    "excerpt": "Fé e tradição na comunidade de Campinas.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "lavagem-de-campinas",
+    "title": "Lavagem de Campinas",
+    "slug": "lavagem-de-campinas",
+    "description": "Cortejo de baianas e lavagem associados aos festejos de Nossa Senhora de Fátima, registrados em inventários culturais do município.",
+    "excerpt": "Cortejo e lavagem tradicional da comunidade de Campinas.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "lavagem-de-nossa-senhora-da-conceicao-da-praia",
+    "title": "Lavagem e Festejos de Nossa Senhora da Conceição da Praia",
+    "slug": "lavagem-e-festejos-de-nossa-senhora-da-conceicao-da-praia",
+    "description": "Uma das mais antigas e importantes celebrações religiosas e populares de São Francisco do Conde. Reúne cortejo de baianas, charanga, afoxés, Bumba Meu Boi, Nega Maluca, grupos culturais, novenas e procissão. A Prefeitura registrou a celebração de seus 107 anos em 2026.",
+    "excerpt": "Uma tradição centenária que reúne fé, cultura popular e ancestralidade.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 11,
+    "category": "Festa popular",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "conceicao-praia-2027",
+        "startsAt": "2027-11-30T09:00:00-03:00",
+        "endsAt": "2027-12-08T20:00:00-03:00",
+        "location": "Largo da Cubamba e Capela de Nossa Senhora da Conceição",
+        "status": "scheduled",
+        "notes": "O ciclo tradicional inclui lavagem no final de novembro e novenas até 8 de dezembro. Datas e programação de 2027 ainda precisam ser confirmadas."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "queima-da-palha-ilha-do-paty",
+    "title": "Queima da Palha e Ciclo Natalino da Ilha do Paty",
+    "slug": "queima-da-palha-ilha-do-paty",
+    "description": "Tradição do ciclo natalino da Ilha do Paty, associada à preparação do presépio e à queima das folhas de pitangueira utilizadas na ornamentação. A celebração reúne cânticos religiosos e samba de roda, com participação histórica da Associação Cultural Zé de Lelinha.",
+    "excerpt": "Cânticos, presépio e samba de roda no ciclo natalino da Ilha do Paty.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Cultura",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "festa-de-santo-estevao",
+    "title": "Festa de Santo Estevão",
+    "slug": "festa-de-santo-estevao",
+    "description": "Festejo religioso e popular da comunidade de Santo Estevão, com procissão terrestre, esmola cantada e celebração comunitária na praça principal.",
+    "excerpt": "Tradição religiosa e popular de Santo Estevão.",
+    "status": "draft",
+    "featured": false,
+    "featuredOrder": 0,
+    "category": "Religioso",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [
+      {
+        "id": "santo-estevao-2027",
+        "startsAt": "2027-12-26T09:00:00-03:00",
+        "location": "Santo Estevão",
+        "status": "scheduled",
+        "notes": "Data tradicional de 26 de dezembro, indicada em inventário histórico e calendário municipal. Programação de 2027 ainda não confirmada."
+      }
+    ],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  },
+  {
+    "id": "paparutas-ilha-do-paty",
+    "title": "Paparutas da Ilha do Paty",
+    "slug": "paparutas-da-ilha-do-paty",
+    "description": "Manifestação cultural de tradição afro-brasileira da Ilha do Paty, reconhecida por suas apresentações que articulam dança, culinária e expressões da cultura popular local.",
+    "excerpt": "Dança e culinária de tradição afro-brasileira na Ilha do Paty.",
+    "status": "draft",
+    "featured": true,
+    "featuredOrder": 12,
+    "category": "Cultura",
+    "coverImage": {
+      "url": "/images/content-placeholder.svg",
+      "fileId": "local-placeholder",
+      "alt": "Imagem ilustrativa de evento cultural"
+    },
+    "gallery": [],
+    "occurrences": [],
+    "createdAt": "2026-12-19T12:00:00.000Z",
+    "updatedAt": "2026-12-19T12:00:00.000Z",
+    "createdBy": "importacao-inicial",
+    "updatedBy": "importacao-inicial"
+  }
+]

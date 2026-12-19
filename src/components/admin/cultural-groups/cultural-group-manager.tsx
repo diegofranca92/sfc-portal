@@ -15,16 +15,19 @@ import {
   ImagePlus,
   Images,
   LoaderCircle,
-  Pencil,
   Plus,
   Save,
   Star,
-  Trash2,
   X
 } from 'lucide-react'
 
 import type { ContentStatus, MediaAsset } from '@/types/content'
 import type { CulturalCategory, CulturalGroup } from '@/types/cultural-group'
+
+import {
+  AdminContentImage,
+  AdminContentList
+} from '@/components/admin/shared/admin-content-list'
 
 type GroupForm = {
   title: string
@@ -804,7 +807,7 @@ export default function CulturalGroupManager() {
                             : 'border-base-300'
                         }`}>
                         <figure className='relative aspect-[4/3] w-full bg-base-200'>
-                          <img
+                          <AdminContentImage
                             src={image.preview}
                             alt={
                               image.asset?.alt || form.title || 'Foto do grupo'
@@ -858,6 +861,7 @@ export default function CulturalGroupManager() {
                               aria-label='Mover imagem para cima'>
                               <ArrowUp size={15} />
                             </button>
+
                             <button
                               type='button'
                               className='btn btn-ghost btn-sm'
@@ -1094,6 +1098,7 @@ export default function CulturalGroupManager() {
                 ) : (
                   <Save size={18} />
                 )}
+
                 {saving
                   ? 'Salvando...'
                   : editingId
@@ -1105,100 +1110,16 @@ export default function CulturalGroupManager() {
         </div>
       </section>
 
-      <section className='min-w-0 space-y-4'>
-        <div className='flex min-w-0 flex-wrap items-center justify-between gap-3'>
-          <h2 className='text-xl font-bold'>Grupos cadastrados</h2>
-          <span className='badge badge-neutral'>{items.length} registros</span>
-        </div>
-
-        {loading ? (
-          <div className='flex justify-center py-12'>
-            <span className='loading loading-spinner loading-lg text-primary' />
-          </div>
-        ) : items.length === 0 ? (
-          <div className='card border border-dashed border-base-300 bg-base-100'>
-            <div className='card-body items-center py-12 text-center'>
-              <ImagePlus size={36} className='text-base-content/40' />
-              <h3 className='card-title'>Nenhum grupo cadastrado</h3>
-              <p className='text-sm text-base-content/60'>
-                Utilize o formulário acima para cadastrar o primeiro grupo.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className='grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
-            {items.map(item => (
-              <article
-                key={item.id}
-                className='card min-w-0 overflow-hidden border border-base-300 bg-base-100'>
-                <figure className='aspect-video w-full bg-base-200'>
-                  <img
-                    src={item.coverImage.url}
-                    alt={item.coverImage.alt}
-                    className='h-full w-full object-cover'
-                  />
-                </figure>
-
-                <div className='card-body min-w-0 gap-3 p-4 sm:p-5'>
-                  <div className='flex flex-wrap gap-2'>
-                    <span
-                      className={`badge ${
-                        item.status === 'published'
-                          ? 'badge-success'
-                          : 'badge-ghost'
-                      }`}>
-                      {item.status === 'published'
-                        ? 'Publicado'
-                        : item.status === 'archived'
-                          ? 'Arquivado'
-                          : 'Rascunho'}
-                    </span>
-
-                    {item.featured && (
-                      <span className='badge badge-primary'>Destaque</span>
-                    )}
-
-                    <span className='badge badge-outline gap-1'>
-                      <Images size={12} />
-                      {(item.gallery?.length ?? 0) + 1} fotos
-                    </span>
-                  </div>
-
-                  <h3 className='card-title break-words'>{item.title}</h3>
-
-                  <p className='text-sm text-base-content/60'>
-                    {CATEGORY_LABELS[item.category]}
-                  </p>
-
-                  {item.neighborhood && (
-                    <p className='text-sm text-base-content/60'>
-                      {item.neighborhood}
-                    </p>
-                  )}
-
-                  <div className='card-actions mt-2 flex-wrap justify-end'>
-                    <button
-                      type='button'
-                      className='btn btn-outline btn-sm'
-                      onClick={() => startEditing(item)}>
-                      <Pencil size={15} />
-                      Editar
-                    </button>
-
-                    <button
-                      type='button'
-                      className='btn btn-error btn-outline btn-sm'
-                      onClick={() => void handleDelete(item)}>
-                      <Trash2 size={15} />
-                      Excluir
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+      <AdminContentList
+        title='Grupos cadastrados'
+        items={items}
+        loading={loading}
+        categoryOptions={Object.entries(CATEGORY_LABELS).map(
+          ([value, label]) => ({ value, label })
         )}
-      </section>
+        onEdit={startEditing}
+        onDelete={item => void handleDelete(item)}
+      />
     </div>
   )
 }

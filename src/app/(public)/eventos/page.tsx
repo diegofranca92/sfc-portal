@@ -1,10 +1,9 @@
-import { EventCard } from '@/components/public/events/event-card'
-import { EventsHeroSection } from '@/components/public/events/events-hero-section'
-import { getPublishedEvents, getUpcomingOccurrences } from '@/lib/data/events'
-import { CalendarDays } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Suspense } from 'react'
+
+import { EventsHeroSection } from '@/components/public/events/events-hero-section'
+import { EventsList } from '@/components/public/events/events-list'
+import { getPublishedEvents, getUpcomingOccurrences } from '@/lib/data/events'
 
 export const metadata: Metadata = {
   title: 'Eventos | São Francisco do Conde',
@@ -17,10 +16,12 @@ async function EventsContent() {
 
   const items = events
     .flatMap(event =>
-      getUpcomingOccurrences(event).map(occurrence => ({
-        event,
-        occurrence
-      }))
+      getUpcomingOccurrences(event)
+        .filter(occurrence => occurrence.status === 'scheduled')
+        .map(occurrence => ({
+          event,
+          occurrence
+        }))
     )
     .sort(
       (a, b) =>
@@ -47,34 +48,7 @@ async function EventsContent() {
           </p>
         </div>
 
-        {items.length === 0 ? (
-          <div className='border border-[#173F38]/10 bg-white px-6 py-14 text-center'>
-            <CalendarDays size={38} className='mx-auto text-[#C49A50]' />
-
-            <h3 className='mt-4 text-xl font-semibold text-[#173F38]'>
-              Não há eventos programados no momento
-            </h3>
-
-            <p className='mx-auto mt-2 max-w-lg text-sm leading-6 text-[#292A26]/60'>
-              Novas programações serão divulgadas nesta página. Volte em breve
-              para acompanhar a agenda.
-            </p>
-
-            <Link href='/' className='btn btn-outline btn-primary mt-6'>
-              Voltar ao início
-            </Link>
-          </div>
-        ) : (
-          <div className='space-y-6'>
-            {items.map(({ event, occurrence }) => (
-              <EventCard
-                key={`${event.id}-${occurrence.id}`}
-                event={event}
-                occurrence={occurrence}
-              />
-            ))}
-          </div>
-        )}
+        <EventsList items={items} />
       </div>
     </section>
   )
