@@ -89,6 +89,11 @@ async function ProtectedAdminContent({
               <CalendarDays size={18} />
               Eventos
             </Link>
+            <Link
+              href='/admin/importacao'
+              className='btn btn-ghost justify-start w-full'>
+              Importação
+            </Link>
           </nav>
         </aside>
 

@@ -15,12 +15,9 @@ import {
   ImagePlus,
   Images,
   LoaderCircle,
-  MapPin,
-  Pencil,
   Plus,
   Save,
   Star,
-  Trash2,
   X
 } from 'lucide-react'
 
@@ -31,6 +28,11 @@ import type {
 } from '@/types/attraction'
 
 import type { ContentStatus, MediaAsset } from '@/types/content'
+
+import {
+  AdminContentImage,
+  AdminContentList
+} from '@/components/admin/shared/admin-content-list'
 
 type AttractionForm = {
   title: string
@@ -104,9 +106,7 @@ const VISITING_LABELS: Record<VisitingStatus, string> = {
 }
 
 const inputClass = 'input input-bordered w-full min-w-0 max-w-full'
-
 const selectClass = 'select select-bordered w-full min-w-0 max-w-full'
-
 const textareaClass = 'textarea textarea-bordered w-full min-w-0 max-w-full'
 
 function slugify(value: string) {
@@ -133,7 +133,6 @@ export default function AttractionManager() {
   const [items, setItems] = useState<Attraction[]>([])
   const [form, setForm] = useState<AttractionForm>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
-
   const [images, setImages] = useState<ImageItem[]>([])
   const [coverKey, setCoverKey] = useState<string | null>(null)
 
@@ -191,7 +190,6 @@ export default function AttractionManager() {
   function clearImages() {
     imagesRef.current.forEach(revokePreview)
     imagesRef.current = []
-
     setImages([])
     setCoverKey(null)
 
@@ -325,9 +323,7 @@ export default function AttractionManager() {
   function removeImage(key: string) {
     const image = images.find(item => item.key === key)
 
-    if (image) {
-      revokePreview(image)
-    }
+    if (image) revokePreview(image)
 
     const updated = images.filter(item => item.key !== key)
 
@@ -543,9 +539,7 @@ export default function AttractionManager() {
         throw new Error(data.error || 'Não foi possível excluir o atrativo.')
       }
 
-      if (editingId === item.id) {
-        resetForm()
-      }
+      if (editingId === item.id) resetForm()
 
       setSuccess('Atrativo excluído com sucesso.')
       await loadItems()
@@ -587,9 +581,7 @@ export default function AttractionManager() {
       {(error || success) && (
         <div
           role='alert'
-          className={`alert min-w-0 ${
-            error ? 'alert-error' : 'alert-success'
-          }`}>
+          className={`alert min-w-0 ${error ? 'alert-error' : 'alert-success'}`}>
           <span className='min-w-0 flex-1 break-words'>{error || success}</span>
           <button
             type='button'
@@ -815,7 +807,7 @@ export default function AttractionManager() {
                             : 'border-base-300'
                         }`}>
                         <figure className='relative aspect-[4/3] w-full bg-base-200'>
-                          <img
+                          <AdminContentImage
                             src={image.preview}
                             alt={
                               image.asset?.alt ||
@@ -1126,103 +1118,19 @@ export default function AttractionManager() {
         </div>
       </section>
 
-      <section className='min-w-0 space-y-4'>
-        <div className='flex min-w-0 flex-wrap items-center justify-between gap-3'>
-          <h2 className='text-xl font-bold'>Atrativos cadastrados</h2>
-          <span className='badge badge-neutral'>{items.length} registros</span>
-        </div>
-
-        {loading ? (
-          <div className='flex justify-center py-12'>
-            <span className='loading loading-spinner loading-lg text-primary' />
-          </div>
-        ) : items.length === 0 ? (
-          <div className='card border border-dashed border-base-300 bg-base-100'>
-            <div className='card-body items-center py-12 text-center'>
-              <ImagePlus size={36} className='text-base-content/40' />
-              <h3 className='card-title'>Nenhum atrativo cadastrado</h3>
-              <p className='text-sm text-base-content/60'>
-                Utilize o formulário acima para adicionar o primeiro atrativo.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className='grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
-            {items.map(item => (
-              <article
-                key={item.id}
-                className='card min-w-0 overflow-hidden border border-base-300 bg-base-100'>
-                <figure className='aspect-video w-full bg-base-200'>
-                  <img
-                    src={item.coverImage.url}
-                    alt={item.coverImage.alt}
-                    className='h-full w-full object-cover'
-                  />
-                </figure>
-
-                <div className='card-body min-w-0 gap-3 p-4 sm:p-5'>
-                  <div className='flex flex-wrap gap-2'>
-                    <span
-                      className={`badge ${
-                        item.status === 'published'
-                          ? 'badge-success'
-                          : 'badge-ghost'
-                      }`}>
-                      {item.status === 'published'
-                        ? 'Publicado'
-                        : item.status === 'archived'
-                          ? 'Arquivado'
-                          : 'Rascunho'}
-                    </span>
-
-                    {item.featured && (
-                      <span className='badge badge-primary'>Destaque</span>
-                    )}
-
-                    <span className='badge badge-outline gap-1'>
-                      <Images size={12} />
-                      {(item.gallery?.length ?? 0) + 1} fotos
-                    </span>
-                  </div>
-
-                  <h3 className='card-title break-words'>{item.title}</h3>
-
-                  <p className='text-sm text-base-content/60'>
-                    {CATEGORY_LABELS[item.category]}
-                  </p>
-
-                  {item.location?.neighborhood && (
-                    <p className='flex min-w-0 items-center gap-2 text-sm text-base-content/60'>
-                      <MapPin size={15} className='shrink-0' />
-                      <span className='break-words'>
-                        {item.location.neighborhood}
-                      </span>
-                    </p>
-                  )}
-
-                  <div className='card-actions mt-2 flex-wrap justify-end'>
-                    <button
-                      type='button'
-                      className='btn btn-outline btn-sm'
-                      onClick={() => startEditing(item)}>
-                      <Pencil size={15} />
-                      Editar
-                    </button>
-
-                    <button
-                      type='button'
-                      className='btn btn-error btn-outline btn-sm'
-                      onClick={() => void handleDelete(item)}>
-                      <Trash2 size={15} />
-                      Excluir
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+      <AdminContentList
+        title='Atrativos cadastrados'
+        items={items}
+        loading={loading}
+        categoryOptions={Object.entries(CATEGORY_LABELS).map(
+          ([value, label]) => ({ value, label })
         )}
-      </section>
+        visitingOptions={Object.entries(VISITING_LABELS).map(
+          ([value, label]) => ({ value, label })
+        )}
+        onEdit={startEditing}
+        onDelete={item => void handleDelete(item)}
+      />
     </div>
   )
 }

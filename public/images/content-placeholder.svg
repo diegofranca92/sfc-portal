@@ -1,0 +1,76 @@
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 800 500"
+  fill="none"
+>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="800" y2="500">
+      <stop offset="0%" stop-color="#173f38"/>
+      <stop offset="100%" stop-color="#244a68"/>
+    </linearGradient>
+    <pattern
+      id="pattern"
+      width="42"
+      height="42"
+      patternUnits="userSpaceOnUse"
+    >
+      <path
+        d="M0 42L42 0M-10 10L10 -10M32 52L52 32"
+        stroke="#ffffff"
+        stroke-opacity=".055"
+        stroke-width="1"
+      />
+    </pattern>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#background)"/>
+  <rect width="800" height="500" fill="url(#pattern)"/>
+
+  <circle cx="400" cy="205" r="91" fill="#ffffff" fill-opacity=".08"/>
+
+  <path
+    d="M400 105L500 205L400 305L300 205L400 105Z"
+    stroke="#c49a50"
+    stroke-width="3"
+    fill="#ffffff"
+    fill-opacity=".035"
+  />
+
+  <path
+    d="M315 218C345 192 370 192 400 218C430 244 455 244 485 218"
+    stroke="#c49a50"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M335 238C365 212 385 212 410 238C435 263 455 263 475 238"
+    stroke="#ffffff"
+    stroke-opacity=".7"
+    stroke-width="3"
+    stroke-linecap="round"
+  />
+
+  <text
+    x="400"
+    y="365"
+    text-anchor="middle"
+    fill="#ffffff"
+    font-family="Arial, sans-serif"
+    font-size="30"
+    font-weight="bold"
+    letter-spacing="5"
+  >SFC</text>
+
+  <text
+    x="400"
+    y="400"
+    text-anchor="middle"
+    fill="#ffffff"
+    fill-opacity=".7"
+    font-family="Arial, sans-serif"
+    font-size="13"
+    letter-spacing="3"
+  >IMAGEM NÃO DISPONÍVEL</text>
+</svg>
