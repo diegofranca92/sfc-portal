@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent
-} from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import {
   ArrowDown,
@@ -26,6 +19,7 @@ import {
   X
 } from 'lucide-react'
 
+import { ImagePasteDropzone } from '@/components/admin/shared/image-paste-dropzone'
 import { EventList } from './event-list'
 
 import type { MediaAsset } from '@/types/content'
@@ -151,7 +145,6 @@ export function EventManager() {
 
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const imagesRef = useRef<ImageItem[]>([])
 
   const isEditing = Boolean(editingId)
@@ -179,10 +172,6 @@ export function EventManager() {
     setImages([])
     setCoverKey(null)
     setPreviewIndex(null)
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
   }, [revokePreview])
 
   const loadEvents = useCallback(async () => {
@@ -326,18 +315,21 @@ export function EventManager() {
     })
   }
 
-  function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-
+  function handleImageFiles(files: File[]) {
     if (files.length === 0) return
 
-    const validFiles = files.filter(file => file.type.startsWith('image/'))
+    const validFiles = files.filter(file =>
+      ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+    )
 
     if (validFiles.length !== files.length) {
-      setError('Alguns arquivos foram ignorados porque não são imagens.')
+      setError('Alguns arquivos foram ignorados. Utilize JPG, PNG ou WebP.')
     } else {
       setError('')
     }
+
+    const shouldSetCover =
+      imagesRef.current.length === 0 && validFiles.length > 0 && !coverKey
 
     const newImages: ImageItem[] = validFiles.map(file => ({
       key: createImageKey(),
@@ -345,17 +337,11 @@ export function EventManager() {
       preview: URL.createObjectURL(file)
     }))
 
-    updateImages(current => {
-      const next = [...current, ...newImages]
+    updateImages(current => [...current, ...newImages])
 
-      if (!coverKey && current.length === 0 && next.length > 0) {
-        setCoverKey(next[0].key)
-      }
-
-      return next
-    })
-
-    event.target.value = ''
+    if (shouldSetCover && newImages.length > 0) {
+      setCoverKey(newImages[0].key)
+    }
   }
 
   function removeImage(key: string) {
@@ -1191,46 +1177,19 @@ export function EventManager() {
                 </p>
               </div>
 
-              <div className='rounded-xl border border-dashed border-base-300 p-4 sm:p-5'>
-                <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-                  <div className='flex items-center gap-3'>
-                    <div className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
-                      <Images size={21} />
-                    </div>
+              <ImagePasteDropzone
+                multiple
+                accept='image/jpeg,image/png,image/webp'
+                disabled={saving || uploading}
+                onFiles={handleImageFiles}
+                onInvalidFiles={setError}
+              />
 
-                    <div className='min-w-0'>
-                      <p className='font-medium'>Adicionar imagens</p>
-
-                      <p className='text-xs text-base-content/60'>
-                        JPG, PNG ou WebP
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type='button'
-                    className='btn btn-outline btn-primary btn-sm'
-                    onClick={() => fileInputRef.current?.click()}>
-                    <ImagePlus size={17} />
-                    Selecionar imagens
-                  </button>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type='file'
-                  accept='image/*'
-                  multiple
-                  className='hidden'
-                  onChange={handleImageSelection}
-                />
-
-                <p className='mt-3 text-xs leading-5 text-base-content/60'>
-                  As imagens serão enviadas ao ImageKit quando você salvar o
-                  evento. Você pode visualizar, ampliar, reordenar e remover
-                  imagens antes disso.
-                </p>
-              </div>
+              <p className='text-xs leading-5 text-base-content/60'>
+                As imagens serão enviadas ao ImageKit quando você salvar o
+                evento. Você pode visualizar, ampliar, reordenar e remover
+                imagens antes disso.
+              </p>
 
               {images.length > 0 && (
                 <>

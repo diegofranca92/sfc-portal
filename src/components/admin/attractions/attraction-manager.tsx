@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent
-} from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import {
   ArrowDown,
@@ -33,6 +26,8 @@ import {
   AdminContentImage,
   AdminContentList
 } from '@/components/admin/shared/admin-content-list'
+
+import { ImagePasteDropzone } from '@/components/admin/shared/image-paste-dropzone'
 
 type AttractionForm = {
   title: string
@@ -141,7 +136,6 @@ export default function AttractionManager() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const imagesRef = useRef<ImageItem[]>([])
 
   const isEditing = Boolean(editingId)
@@ -192,10 +186,6 @@ export default function AttractionManager() {
     imagesRef.current = []
     setImages([])
     setCoverKey(null)
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
   }
 
   function resetForm() {
@@ -286,20 +276,21 @@ export default function AttractionManager() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-
-    if (!files.length) return
+  function handleImageFiles(files: File[]) {
+    if (files.length === 0) return
 
     const validFiles = files.filter(file =>
       ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
     )
 
     if (validFiles.length !== files.length) {
-      setError('Utilize somente imagens JPG, PNG ou WEBP.')
+      setError('Alguns arquivos foram ignorados. Utilize JPG, PNG ou WebP.')
     } else {
       setError('')
     }
+
+    const shouldSetCover =
+      imagesRef.current.length === 0 && validFiles.length > 0 && !coverKey
 
     const newImages: ImageItem[] = validFiles.map(file => ({
       key: createImageKey(),
@@ -313,11 +304,9 @@ export default function AttractionManager() {
       return updated
     })
 
-    if (!coverKey && images.length === 0 && newImages.length > 0) {
+    if (shouldSetCover && newImages.length > 0) {
       setCoverKey(newImages[0].key)
     }
-
-    event.target.value = ''
   }
 
   function removeImage(key: string) {
@@ -762,20 +751,13 @@ export default function AttractionManager() {
                 </p>
               </div>
 
-              <div className='flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center'>
-                <label className='btn btn-outline btn-primary w-full sm:w-fit'>
-                  <ImagePlus size={18} />
-                  Adicionar imagens
-                  <input
-                    ref={fileInputRef}
-                    type='file'
-                    accept='image/jpeg,image/png,image/webp'
-                    multiple
-                    className='hidden'
-                    onChange={handleImageSelection}
-                    disabled={saving}
-                  />
-                </label>
+              <div className='flex min-w-0 flex-col gap-3'>
+                <ImagePasteDropzone
+                  multiple
+                  disabled={saving}
+                  onFiles={handleImageFiles}
+                  onInvalidFiles={setError}
+                />
 
                 <span className='text-sm text-base-content/60'>
                   {images.length}{' '}

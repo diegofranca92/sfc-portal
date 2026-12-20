@@ -1,323 +1,297 @@
-"use client";
+'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-import {
-  ImagePlus,
-  Pencil,
-  Trash2,
-  Plus,
-  X,
-  Save,
-  LoaderCircle,
-  Eye,
-  EyeOff,
-  ArrowUpDown,
-  ExternalLink,
-  Play,
-  Pause,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import type { Banner, BannerPlacement } from "@/types/banner";
+import { LoaderCircle, Pause, Play, Plus, X } from 'lucide-react'
 
-interface BannerForm {
-  title: string;
-  subtitle: string;
-  description: string;
-  image: Banner["image"] | null;
-  placement: BannerPlacement;
-  alignment: "left" | "center" | "right";
-  enabled: boolean;
-  order: number;
-  startsAt: string;
-  endsAt: string;
-  ctaLabel: string;
-  ctaHref: string;
-  ctaExternal: boolean;
-}
+import type { Banner } from '@/types/banner'
 
-const EMPTY_FORM: BannerForm = {
-  title: "",
-  subtitle: "",
-  description: "",
+import { BannerForm, type BannerFormData } from './banner-form'
+
+import { BannerList } from './banner-list'
+
+const EMPTY_FORM: BannerFormData = {
+  title: '',
+  subtitle: '',
+  description: '',
   image: null,
-  placement: "home",
-  alignment: "left",
+  placement: 'home',
+  alignment: 'left',
   enabled: true,
   order: 0,
-  startsAt: "",
-  endsAt: "",
-  ctaLabel: "",
-  ctaHref: "",
-  ctaExternal: false,
-};
-
-const PLACEMENT_LABELS: Record<BannerPlacement, string> = {
-  home: "Página inicial",
-  tourism: "Turismo",
-  culture: "Cultura",
-  events: "Eventos",
-};
-
-const ALIGNMENT_LABELS = {
-  left: "Texto à esquerda",
-  center: "Texto centralizado",
-  right: "Texto à direita",
-} as const;
+  startsAt: '',
+  endsAt: '',
+  ctaLabel: '',
+  ctaHref: '',
+  ctaExternal: false
+}
 
 function toDateInput(value?: string) {
-  if (!value) return "";
+  if (!value) return ''
 
-  const date = new Date(value);
+  const date = new Date(value)
 
-  if (Number.isNaN(date.getTime())) return "";
+  if (Number.isNaN(date.getTime())) return ''
 
-  const offset = date.getTimezoneOffset() * 60000;
+  const offset = date.getTimezoneOffset() * 60000
 
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 }
 
 function toISOString(value: string) {
-  return value ? new Date(value).toISOString() : "";
+  if (!value) return ''
+
+  const date = new Date(value)
+
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString()
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback
 }
 
 export function BannerManager() {
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [form, setForm] = useState<BannerForm>(EMPTY_FORM);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [banners, setBanners] = useState<Banner[]>([])
+  const [form, setForm] = useState<BannerFormData>(EMPTY_FORM)
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
 
   // Configuração global do carrossel da página inicial.
-  const [autoplay, setAutoplay] = useState(true);
-  const [loadingSettings, setLoadingSettings] = useState(true);
-  const [savingSettings, setSavingSettings] = useState(false);
+  const [autoplay, setAutoplay] = useState(true)
+  const [loadingSettings, setLoadingSettings] = useState(true)
+  const [savingSettings, setSavingSettings] = useState(false)
 
-  const isEditing = Boolean(editingId);
+  const isEditing = Boolean(editingId)
+
+  const totalActive = useMemo(
+    () => banners.filter(banner => banner.enabled).length,
+    [banners]
+  )
 
   const loadBanners = useCallback(async () => {
-    setLoading(true);
-    setError("");
+    setLoading(true)
 
     try {
-      const response = await fetch("/api/admin/banners", {
-        cache: "no-store",
-      });
+      const response = await fetch('/api/admin/banners', {
+        cache: 'no-store'
+      })
 
-      const data = await response.json();
+      const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || "Erro ao carregar banners.");
+        throw new Error(data.error || 'Erro ao carregar banners.')
       }
 
-      setBanners(data.banners ?? []);
+      setBanners(data.banners ?? [])
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar os banners.",
-      );
+      setError(getErrorMessage(err, 'Não foi possível carregar os banners.'))
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   const loadHomepageSettings = useCallback(async () => {
-    setLoadingSettings(true);
+    setLoadingSettings(true)
 
     try {
-      const response = await fetch("/api/admin/homepage-settings", {
-        cache: "no-store",
-      });
+      const response = await fetch('/api/admin/homepage-settings', {
+        cache: 'no-store'
+      })
 
-      const data = await response.json();
+      const data = await response.json()
 
       if (!response.ok) {
         throw new Error(
-          data.error || "Erro ao carregar as configurações da página inicial.",
-        );
+          data.error || 'Erro ao carregar as configurações da página inicial.'
+        )
       }
 
-      setAutoplay(
-        typeof data.autoplay === "boolean" ? data.autoplay : true,
-      );
+      setAutoplay(typeof data.autoplay === 'boolean' ? data.autoplay : true)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar as configurações.",
-      );
+        getErrorMessage(err, 'Não foi possível carregar as configurações.')
+      )
     } finally {
-      setLoadingSettings(false);
+      setLoadingSettings(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void loadBanners();
-    void loadHomepageSettings();
-  }, [loadBanners, loadHomepageSettings]);
+    void loadBanners()
+    void loadHomepageSettings()
+  }, [loadBanners, loadHomepageSettings])
+
+  // Gerencia a URL temporária da imagem para o preview imediato.
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(form.image?.url ?? null)
+      return
+    }
+
+    const objectUrl = URL.createObjectURL(selectedFile)
+
+    setPreviewUrl(objectUrl)
+
+    return () => {
+      URL.revokeObjectURL(objectUrl)
+    }
+  }, [selectedFile, form.image])
+
+  function clearSelectedImage() {
+    setSelectedFile(null)
+    setForm(current => ({
+      ...current,
+      image: null
+    }))
+  }
 
   function resetForm() {
-    setForm(EMPTY_FORM);
-    setSelectedFile(null);
-    setEditingId(null);
-    setError("");
-    setSuccess("");
+    setForm(EMPTY_FORM)
+    setSelectedFile(null)
+    setEditingId(null)
+    setError('')
+    setSuccess('')
+  }
 
-    // Limpa o valor físico do input, não apenas o estado do React.
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+  function updateForm<K extends keyof BannerFormData>(
+    key: K,
+    value: BannerFormData[K]
+  ) {
+    setForm(current => ({
+      ...current,
+      [key]: value
+    }))
+  }
+
+  function handleImageFiles(files: File[]) {
+    if (files.length === 0) {
+      clearSelectedImage()
+      return
+    }
+
+    const file = files[0]
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Utilize somente imagens JPG, PNG ou WEBP.')
+      return
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError('A imagem deve ter no máximo 10 MB.')
+      return
+    }
+
+    setError('')
+    setSuccess('')
+    setSelectedFile(file)
+  }
+
+  async function uploadImage(file: File): Promise<Banner['image']> {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    setUploading(true)
+
+    try {
+      const response = await fetch('/api/admin/banners/upload', {
+        method: 'POST',
+        body: formData
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Erro ao enviar imagem.')
+      }
+
+      return data.image as Banner['image']
+    } finally {
+      setUploading(false)
     }
   }
 
   function startEditing(banner: Banner) {
-    setEditingId(banner.id);
-    setSelectedFile(null);
-    setError("");
-    setSuccess("");
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setEditingId(banner.id)
+    setSelectedFile(null)
+    setError('')
+    setSuccess('')
 
     setForm({
       title: banner.title,
-      subtitle: banner.subtitle ?? "",
-      description: banner.description ?? "",
+      subtitle: banner.subtitle ?? '',
+      description: banner.description ?? '',
       image: banner.image,
-      placement: banner.placement ?? "home",
-      alignment: banner.alignment ?? "left",
+      placement: banner.placement ?? 'home',
+      alignment: banner.alignment ?? 'left',
       enabled: banner.enabled,
       order: banner.order,
       startsAt: toDateInput(banner.startsAt),
       endsAt: toDateInput(banner.endsAt),
-      ctaLabel: banner.cta?.label ?? "",
-      ctaHref: banner.cta?.href ?? "",
-      ctaExternal: Boolean(banner.cta?.external),
-    });
+      ctaLabel: banner.cta?.label ?? '',
+      ctaHref: banner.cta?.href ?? '',
+      ctaExternal: Boolean(banner.cta?.external)
+    })
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function uploadImage(file: File) {
-    const formData = new FormData();
-    formData.append("file", file);
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
 
-    setUploading(true);
-
-    try {
-      const response = await fetch("/api/admin/banners/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Erro ao enviar imagem.");
-      }
-
-      return data.image as Banner["image"];
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleAutoplayChange(value: boolean) {
-    setError("");
-    setSuccess("");
-    setSavingSettings(true);
-
-    try {
-      const response = await fetch("/api/admin/homepage-settings", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          autoplay: value,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error || "Não foi possível salvar a configuração.",
-        );
-      }
-
-      setAutoplay(data.autoplay);
-
-      setSuccess(
-        data.autoplay
-          ? "Autoplay ativado com sucesso."
-          : "Autoplay desativado com sucesso.",
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível salvar a configuração.",
-      );
-    } finally {
-      setSavingSettings(false);
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setError("");
-    setSuccess("");
+    setError('')
+    setSuccess('')
 
     if (!form.title.trim()) {
-      setError("Informe o título do banner.");
-      return;
+      setError('Informe o título do banner.')
+      return
     }
 
     if (!form.image && !selectedFile) {
-      setError("Selecione uma imagem para o banner.");
-      return;
+      setError('Selecione uma imagem para o banner.')
+      return
     }
 
     if (
       (form.ctaLabel.trim() && !form.ctaHref.trim()) ||
       (!form.ctaLabel.trim() && form.ctaHref.trim())
     ) {
-      setError(
-        "Preencha o texto e o endereço do botão, ou deixe ambos vazios.",
-      );
-      return;
+      setError('Preencha o texto e o endereço do botão, ou deixe ambos vazios.')
+      return
     }
 
-    setSaving(true);
+    if (
+      form.startsAt &&
+      form.endsAt &&
+      new Date(form.endsAt).getTime() < new Date(form.startsAt).getTime()
+    ) {
+      setError('A data final não pode ser anterior à data inicial.')
+      return
+    }
 
-    let uploadedFileId: string | null = null;
-    let documentSaved = false;
+    setSaving(true)
+
+    let uploadedFileId: string | null = null
+    let documentSaved = false
 
     try {
-      let image = form.image;
+      let image = form.image
 
       if (selectedFile) {
-        image = await uploadImage(selectedFile);
-        uploadedFileId = image.fileId;
+        image = await uploadImage(selectedFile)
+        uploadedFileId = image.fileId
       }
 
       if (!image) {
-        throw new Error("Não foi possível obter a imagem do banner.");
+        throw new Error('Não foi possível obter a imagem do banner.')
       }
 
       const payload = {
@@ -326,7 +300,7 @@ export function BannerManager() {
         description: form.description.trim(),
         image: {
           ...image,
-          alt: form.title.trim(),
+          alt: form.title.trim()
         },
         placement: form.placement,
         alignment: form.alignment,
@@ -338,726 +312,271 @@ export function BannerManager() {
           ? {
               label: form.ctaLabel.trim(),
               href: form.ctaHref.trim(),
-              external: form.ctaExternal,
+              external: form.ctaExternal
             }
-          : null,
-      };
-
-      const response = await fetch(
-        editingId
-          ? `/api/admin/banners/${editingId}`
-          : "/api/admin/banners",
-        {
-          method: editingId ? "PATCH" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Não foi possível salvar o banner.");
+          : null
       }
 
-      documentSaved = true;
+      const response = await fetch(
+        editingId ? `/api/admin/banners/${editingId}` : '/api/admin/banners',
+        {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Não foi possível salvar o banner.')
+      }
+
+      documentSaved = true
 
       setSuccess(
         editingId
-          ? "Banner atualizado com sucesso."
-          : "Banner cadastrado com sucesso.",
-      );
+          ? 'Banner atualizado com sucesso.'
+          : 'Banner cadastrado com sucesso.'
+      )
 
-      resetForm();
-      await loadBanners();
+      resetForm()
+      await loadBanners()
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível salvar o banner.",
-      );
+      setError(getErrorMessage(err, 'Não foi possível salvar o banner.'))
     } finally {
-      // Se houve upload, mas o documento não foi salvo,
-      // tentamos remover o arquivo recém-enviado.
+      // Limpa o upload caso a imagem tenha sido enviada,
+      // mas o documento não tenha sido salvo.
       if (uploadedFileId && !documentSaved) {
         try {
-          await fetch("/api/admin/banners/upload", {
-            method: "DELETE",
+          await fetch('/api/admin/banners/upload', {
+            method: 'DELETE',
             headers: {
-              "Content-Type": "application/json",
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-              fileId: uploadedFileId,
-            }),
-          });
+              fileId: uploadedFileId
+            })
+          })
         } catch (cleanupError) {
           console.error(
-            "Não foi possível limpar o upload temporário:",
-            cleanupError,
-          );
+            'Não foi possível limpar o upload temporário:',
+            cleanupError
+          )
         }
       }
 
-      setSaving(false);
+      setSaving(false)
     }
   }
 
   async function handleDelete(banner: Banner) {
     const confirmed = window.confirm(
-      `Deseja realmente excluir o banner "${banner.title}"?`,
-    );
+      `Deseja realmente excluir o banner "${banner.title}"?`
+    )
 
-    if (!confirmed) return;
+    if (!confirmed) return
 
-    setError("");
-    setSuccess("");
+    setError('')
+    setSuccess('')
 
     try {
       const response = await fetch(`/api/admin/banners/${banner.id}`, {
-        method: "DELETE",
-      });
+        method: 'DELETE'
+      })
 
-      const data = await response.json();
+      const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || "Não foi possível excluir o banner.");
+        throw new Error(data.error || 'Não foi possível excluir o banner.')
       }
 
       if (editingId === banner.id) {
-        resetForm();
+        resetForm()
       }
 
-      setSuccess("Banner excluído com sucesso.");
-      await loadBanners();
+      setSuccess('Banner excluído com sucesso.')
+      await loadBanners()
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível excluir o banner.",
-      );
+      setError(getErrorMessage(err, 'Não foi possível excluir o banner.'))
     }
   }
 
-  function updateForm<K extends keyof BannerForm>(
-    key: K,
-    value: BannerForm[K],
-  ) {
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }));
+  async function handleAutoplayChange(value: boolean) {
+    setError('')
+    setSuccess('')
+    setSavingSettings(true)
+
+    try {
+      const response = await fetch('/api/admin/homepage-settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          autoplay: value
+        })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Não foi possível salvar a configuração.')
+      }
+
+      setAutoplay(data.autoplay)
+
+      setSuccess(
+        data.autoplay
+          ? 'Autoplay ativado com sucesso.'
+          : 'Autoplay desativado com sucesso.'
+      )
+    } catch (err) {
+      setError(getErrorMessage(err, 'Não foi possível salvar a configuração.'))
+    } finally {
+      setSavingSettings(false)
+    }
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="mb-2 text-sm text-base-content/60">
-            Conteúdo da página inicial
+    <div className='mx-auto w-full max-w-7xl min-w-0 space-y-8'>
+      {/* CABEÇALHO */}
+      <header className='flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='min-w-0'>
+          <p className='mb-2 text-sm text-base-content/60'>
+            Administração do portal
           </p>
 
-          <h1 className="text-3xl font-bold">Banners</h1>
+          <h1 className='text-3xl font-bold'>Banners</h1>
 
-          <p className="mt-2 text-base-content/60">
-            Gerencie as imagens e chamadas principais do portal.
+          <p className='mt-2 text-base-content/60'>
+            Gerencie os destaques visuais da página inicial e das demais áreas
+            do portal.
           </p>
+
+          <div className='mt-3 flex flex-wrap gap-2'>
+            <span className='badge badge-outline'>
+              {banners.length} {banners.length === 1 ? 'banner' : 'banners'}
+            </span>
+
+            <span className='badge badge-success badge-outline'>
+              {totalActive} ativos
+            </span>
+          </div>
         </div>
 
         <button
-          type="button"
-          className="btn btn-primary"
+          type='button'
+          className='btn btn-primary w-full shrink-0 sm:w-auto'
           onClick={() => {
-            resetForm();
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        >
+            resetForm()
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}>
           <Plus size={18} />
           Novo banner
         </button>
-      </div>
+      </header>
 
-      {/* Configuração global do carrossel da página inicial. */}
-      <section className="card border border-base-300 bg-base-100">
-        <div className="card-body gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              {autoplay ? <Play size={20} /> : <Pause size={20} />}
-            </div>
-
-            <div>
-              <h2 className="card-title text-lg">
-                Reprodução automática
-              </h2>
-
-              <p className="mt-1 max-w-2xl text-sm text-base-content/60">
-                Controla a troca automática dos banners na página inicial.
-                Quando desativada, os visitantes continuam podendo navegar
-                pelas setas e pelos indicadores.
-              </p>
-
-              <p className="mt-2 text-xs text-base-content/50">
-                {autoplay
-                  ? "Ativada: os banners mudam automaticamente a cada 7 segundos."
-                  : "Desativada: os banners só mudam por navegação manual."}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="text-sm font-medium">
-              {loadingSettings
-                ? "Carregando..."
-                : autoplay
-                  ? "Ativado"
-                  : "Desativado"}
-            </span>
-
-            <input
-              type="checkbox"
-              className="toggle toggle-primary"
-              checked={autoplay}
-              disabled={loadingSettings || savingSettings}
-              onChange={(event) =>
-                void handleAutoplayChange(event.target.checked)
-              }
-              aria-label="Ativar reprodução automática dos banners"
-            />
-
-            {savingSettings && (
-              <LoaderCircle
-                size={18}
-                className="animate-spin text-primary"
-              />
-            )}
-          </div>
-        </div>
-      </section>
-
+      {/* MENSAGENS */}
       {(error || success) && (
         <div
-          role="alert"
-          className={`alert ${error ? "alert-error" : "alert-success"}`}
-        >
-          <span>{error || success}</span>
+          role='alert'
+          className={`alert min-w-0 ${
+            error ? 'alert-error' : 'alert-success'
+          }`}>
+          <span className='min-w-0 flex-1 break-words'>{error || success}</span>
 
           <button
-            type="button"
-            className="btn btn-ghost btn-xs"
+            type='button'
+            className='btn btn-ghost btn-xs shrink-0'
             onClick={() => {
-              setError("");
-              setSuccess("");
+              setError('')
+              setSuccess('')
             }}
-            aria-label="Fechar mensagem"
-          >
+            aria-label='Fechar mensagem'>
             <X size={16} />
           </button>
         </div>
       )}
 
-      <section className="card border border-base-300 bg-base-100">
-        <div className="card-body">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="card-title">
-                {isEditing ? "Editar banner" : "Cadastrar banner"}
+      {/* AUTOPLAY */}
+      <section className='card min-w-0 border border-base-300 bg-base-100'>
+        <div className='card-body flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='flex min-w-0 items-start gap-3'>
+            <div className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+              {autoplay ? <Play size={20} /> : <Pause size={20} />}
+            </div>
+
+            <div className='min-w-0'>
+              <h2 className='card-title text-lg'>
+                Reprodução automática da página inicial
               </h2>
 
-              <p className="text-sm text-base-content/60">
-                Configure o conteúdo e a apresentação do destaque.
+              <p className='mt-1 text-sm text-base-content/60'>
+                Controla a troca automática dos banners na página inicial.
+                Quando desativada, os visitantes continuam podendo navegar pelas
+                setas e indicadores.
+              </p>
+
+              <p className='mt-2 text-xs text-base-content/50'>
+                {autoplay
+                  ? 'Ativada: os banners mudam automaticamente a cada 7 segundos.'
+                  : 'Desativada: os banners só mudam por navegação manual.'}
               </p>
             </div>
+          </div>
 
-            {isEditing && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={resetForm}
-              >
-                <X size={17} />
-                Cancelar edição
-              </button>
+          <div className='flex shrink-0 items-center gap-3'>
+            <span className='text-sm font-medium'>
+              {loadingSettings
+                ? 'Carregando...'
+                : autoplay
+                  ? 'Ativado'
+                  : 'Desativado'}
+            </span>
+
+            <input
+              type='checkbox'
+              className='toggle toggle-primary'
+              checked={autoplay}
+              disabled={loadingSettings || savingSettings}
+              onChange={event =>
+                void handleAutoplayChange(event.target.checked)
+              }
+              aria-label='Ativar reprodução automática dos banners'
+            />
+
+            {savingSettings && (
+              <LoaderCircle size={18} className='animate-spin text-primary' />
             )}
           </div>
-
-          <form onSubmit={handleSubmit} className="mt-4 space-y-6">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <div className="form-control">
-                <label className="label" htmlFor="banner-title">
-                  <span className="label-text font-medium">Título *</span>
-                </label>
-
-                <input
-                  id="banner-title"
-                  className="input input-bordered w-full"
-                  value={form.title}
-                  onChange={(event) =>
-                    updateForm("title", event.target.value)
-                  }
-                  placeholder="Ex.: Descubra São Francisco do Conde"
-                  required
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label" htmlFor="banner-subtitle">
-                  <span className="label-text font-medium">Subtítulo</span>
-                </label>
-
-                <input
-                  id="banner-subtitle"
-                  className="input input-bordered w-full"
-                  value={form.subtitle}
-                  onChange={(event) =>
-                    updateForm("subtitle", event.target.value)
-                  }
-                  placeholder="Ex.: A Joia do Recôncavo"
-                />
-              </div>
-            </div>
-
-            <div className="form-control">
-              <label className="label" htmlFor="banner-description">
-                <span className="label-text font-medium">Descrição</span>
-              </label>
-
-              <textarea
-                id="banner-description"
-                className="textarea textarea-bordered w-full"
-                rows={3}
-                value={form.description}
-                onChange={(event) =>
-                  updateForm("description", event.target.value)
-                }
-                placeholder="Texto complementar exibido no destaque..."
-              />
-            </div>
-
-            <div className="form-control">
-              <label className="label" htmlFor="banner-alignment">
-                <span className="label-text font-medium">
-                  Posição do conteúdo *
-                </span>
-              </label>
-
-              <select
-                id="banner-alignment"
-                className="select select-bordered w-full"
-                value={form.alignment}
-                onChange={(event) =>
-                  updateForm(
-                    "alignment",
-                    event.target.value as BannerForm["alignment"],
-                  )
-                }
-                required
-              >
-                <option value="left">Esquerda</option>
-                <option value="center">Centralizado</option>
-                <option value="right">Direita</option>
-              </select>
-
-              <p className="mt-2 text-xs text-base-content/60">
-                Define o alinhamento do título, subtítulo, descrição e botão
-                sobre a imagem.
-              </p>
-            </div>
-
-            <div className="form-control">
-              <label className="label" htmlFor="banner-placement">
-                <span className="label-text font-medium">
-                  Destino do banner *
-                </span>
-              </label>
-
-              <select
-                id="banner-placement"
-                className="select select-bordered w-full"
-                value={form.placement}
-                onChange={(event) =>
-                  updateForm(
-                    "placement",
-                    event.target.value as BannerPlacement,
-                  )
-                }
-                required
-              >
-                <option value="home">Página inicial</option>
-                <option value="tourism">Turismo</option>
-                <option value="culture">Cultura</option>
-                <option value="events">Eventos</option>
-              </select>
-
-              <p className="mt-2 text-xs text-base-content/60">
-                Define em qual página este banner poderá ser exibido.
-              </p>
-            </div>
-
-            <div className="form-control">
-              <label className="label" htmlFor="banner-image">
-                <span className="label-text font-medium">
-                  Imagem principal *
-                </span>
-              </label>
-
-              <div className="space-y-4 rounded-xl border border-dashed border-base-300 p-4">
-                {form.image && !selectedFile && (
-                  <div className="relative max-w-xl">
-                    <img
-                      src={form.image.url}
-                      alt={form.image.alt || form.title}
-                      className="aspect-video w-full rounded-lg object-cover"
-                    />
-
-                    <span className="badge badge-success absolute left-3 top-3">
-                      Imagem atual
-                    </span>
-                  </div>
-                )}
-
-                {selectedFile && (
-                  <div className="flex items-center gap-3">
-                    <ImagePlus size={24} className="text-primary" />
-
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">
-                        {selectedFile.name}
-                      </p>
-
-                      <p className="text-xs text-base-content/60">
-                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <input
-                  ref={fileInputRef}
-                  id="banner-image"
-                  type="file"
-                  accept="image/*"
-                  className="file-input file-input-bordered w-full max-w-xl"
-                  onChange={(event) => {
-                    setSelectedFile(event.target.files?.[0] ?? null);
-                  }}
-                />
-
-                <p className="text-xs text-base-content/60">
-                  Imagens de até 10 MB. O arquivo será enviado ao ImageKit.
-                  Para melhores resultados, utilize imagens horizontais,
-                  preferencialmente em 16:9 (1920 × 1080 px). O Hero tem
-                  altura padronizada e a imagem será recortada para preencher
-                  o espaço disponível.
-                </p>
-              </div>
-            </div>
-
-            <div className="divider">Botão de chamada para ação</div>
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <div className="form-control">
-                <label className="label" htmlFor="banner-cta-label">
-                  <span className="label-text font-medium">
-                    Texto do botão
-                  </span>
-                </label>
-
-                <input
-                  id="banner-cta-label"
-                  className="input input-bordered w-full"
-                  value={form.ctaLabel}
-                  onChange={(event) =>
-                    updateForm("ctaLabel", event.target.value)
-                  }
-                  placeholder="Ex.: Conheça o destino"
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label" htmlFor="banner-cta-href">
-                  <span className="label-text font-medium">
-                    Endereço do botão
-                  </span>
-                </label>
-
-                <input
-                  id="banner-cta-href"
-                  className="input input-bordered w-full"
-                  value={form.ctaHref}
-                  onChange={(event) =>
-                    updateForm("ctaHref", event.target.value)
-                  }
-                  placeholder="/turismo ou https://..."
-                />
-              </div>
-            </div>
-
-            <label className="label cursor-pointer justify-start gap-3">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-primary"
-                checked={form.ctaExternal}
-                onChange={(event) =>
-                  updateForm("ctaExternal", event.target.checked)
-                }
-              />
-
-              <span className="label-text">
-                Abrir o endereço em outra aba
-              </span>
-            </label>
-
-            <div className="divider">Exibição e agendamento</div>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="form-control">
-                <label className="label" htmlFor="banner-order">
-                  <span className="label-text font-medium">
-                    Ordem de exibição
-                  </span>
-                </label>
-
-                <input
-                  id="banner-order"
-                  type="number"
-                  min={0}
-                  className="input input-bordered w-full"
-                  value={form.order}
-                  onChange={(event) =>
-                    updateForm("order", Number(event.target.value))
-                  }
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label" htmlFor="banner-start">
-                  <span className="label-text font-medium">
-                    Início da exibição
-                  </span>
-                </label>
-
-                <input
-                  id="banner-start"
-                  type="datetime-local"
-                  className="input input-bordered w-full"
-                  value={form.startsAt}
-                  onChange={(event) =>
-                    updateForm("startsAt", event.target.value)
-                  }
-                />
-              </div>
-
-              <div className="form-control">
-                <label className="label" htmlFor="banner-end">
-                  <span className="label-text font-medium">
-                    Fim da exibição
-                  </span>
-                </label>
-
-                <input
-                  id="banner-end"
-                  type="datetime-local"
-                  className="input input-bordered w-full"
-                  value={form.endsAt}
-                  onChange={(event) =>
-                    updateForm("endsAt", event.target.value)
-                  }
-                />
-              </div>
-            </div>
-
-            <label className="label cursor-pointer justify-start gap-3">
-              <input
-                type="checkbox"
-                className="toggle toggle-primary"
-                checked={form.enabled}
-                onChange={(event) =>
-                  updateForm("enabled", event.target.checked)
-                }
-              />
-
-              <span className="label-text font-medium">Banner ativo</span>
-            </label>
-
-            <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
-              {isEditing && (
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={resetForm}
-                  disabled={saving}
-                >
-                  Cancelar
-                </button>
-              )}
-
-              <button
-                type="submit"
-                className="btn btn-primary min-w-40"
-                disabled={saving || uploading}
-              >
-                {saving || uploading ? (
-                  <>
-                    <LoaderCircle size={18} className="animate-spin" />
-                    {uploading ? "Enviando imagem..." : "Salvando..."}
-                  </>
-                ) : (
-                  <>
-                    <Save size={18} />
-                    {isEditing ? "Salvar alterações" : "Cadastrar banner"}
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
         </div>
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Banners cadastrados</h2>
+      {/* FORMULÁRIO */}
+      <BannerForm
+        form={form}
+        imagePreview={previewUrl}
+        editing={isEditing}
+        saving={saving}
+        uploading={uploading}
+        onChange={updateForm}
+        onFiles={handleImageFiles}
+        onInvalidFiles={setError}
+        onSubmit={handleSubmit}
+        onCancel={resetForm}
+      />
 
-            <p className="text-sm text-base-content/60">
-              {banners.length}{" "}
-              {banners.length === 1 ? "banner" : "banners"}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => void loadBanners()}
-            disabled={loading}
-          >
-            <ArrowUpDown size={16} />
-            Atualizar
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <span className="loading loading-spinner loading-lg text-primary" />
-          </div>
-        ) : banners.length === 0 ? (
-          <div className="card border border-base-300 bg-base-100">
-            <div className="card-body items-center py-12 text-center">
-              <ImagePlus size={38} className="text-base-content/40" />
-
-              <h3 className="text-lg font-semibold">
-                Nenhum banner cadastrado
-              </h3>
-
-              <p className="text-sm text-base-content/60">
-                Cadastre o primeiro destaque para o portal.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {banners.map((banner) => {
-              const placement = banner.placement ?? "home";
-
-              return (
-                <article
-                  key={banner.id}
-                  className="card overflow-hidden border border-base-300 bg-base-100"
-                >
-                  <div className="card-body p-4">
-                    <div className="flex flex-col gap-4 sm:flex-row">
-                      <img
-                        src={banner.image.url}
-                        alt={banner.image.alt || banner.title}
-                        className="aspect-video w-full rounded-lg bg-base-200 object-cover sm:w-48"
-                      />
-
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-2 flex flex-wrap items-center gap-2">
-                          <span
-                            className={`badge ${
-                              banner.enabled
-                                ? "badge-success"
-                                : "badge-ghost"
-                            }`}
-                          >
-                            {banner.enabled ? (
-                              <>
-                                <Eye size={12} />
-                                Ativo
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff size={12} />
-                                Inativo
-                              </>
-                            )}
-                          </span>
-
-                          <span className="badge badge-outline">
-                            {PLACEMENT_LABELS[placement]}
-                          </span>
-
-                          <span className="badge badge-outline">
-                            Ordem {banner.order}
-                          </span>
-
-                          <span className="badge badge-outline">
-                            {ALIGNMENT_LABELS[banner.alignment ?? "left"]}
-                          </span>
-                        </div>
-
-                        <h3 className="text-lg font-bold">
-                          {banner.title}
-                        </h3>
-
-                        {banner.subtitle && (
-                          <p className="text-sm text-base-content/60">
-                            {banner.subtitle}
-                          </p>
-                        )}
-
-                        {banner.description && (
-                          <p className="mt-2 line-clamp-2 text-sm">
-                            {banner.description}
-                          </p>
-                        )}
-
-                        {banner.cta && (
-                          <p className="mt-2 flex items-center gap-1 text-xs text-base-content/60">
-                            <ExternalLink size={12} />
-                            {banner.cta.label}: {banner.cta.href}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex gap-2 sm:flex-col sm:justify-center">
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline"
-                          onClick={() => startEditing(banner)}
-                        >
-                          <Pencil size={15} />
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-error btn-outline"
-                          onClick={() => void handleDelete(banner)}
-                        >
-                          <Trash2 size={15} />
-                          Excluir
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {/* LISTAGEM */}
+      <BannerList
+        banners={banners}
+        loading={loading}
+        onEdit={startEditing}
+        onDelete={banner => void handleDelete(banner)}
+        onRefresh={() => void loadBanners()}
+      />
     </div>
-  );
+  )
 }
