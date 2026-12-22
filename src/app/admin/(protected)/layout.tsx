@@ -1,19 +1,22 @@
 import {
   CalendarDays,
+  FileText,
   Image,
   LayoutDashboard,
   MapPin,
+  ShieldCheck,
   Users
 } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
 import { LogoutButton } from '@/components/admin/logout-button'
+import { hasPermission } from '@/lib/auth/permissions'
 import { requireAdminSession } from '@/lib/auth/session'
 
 function AdminLoading() {
   return (
-    <div className='min-h-screen flex items-center justify-center bg-base-200'>
+    <div className='flex min-h-screen items-center justify-center bg-base-200'>
       <span className='loading loading-spinner loading-lg text-primary' />
     </div>
   )
@@ -26,12 +29,60 @@ async function ProtectedAdminContent({
 }) {
   const admin = await requireAdminSession()
 
+  const navigation = [
+    {
+      label: 'Visão geral',
+      href: '/admin',
+      icon: LayoutDashboard,
+      visible: hasPermission(admin, 'dashboard.view')
+    },
+    {
+      label: 'Banners',
+      href: '/admin/banners',
+      icon: Image,
+      visible: hasPermission(admin, 'site.banners.view')
+    },
+    {
+      label: 'Turismo',
+      href: '/admin/attractions',
+      icon: MapPin,
+      visible: hasPermission(admin, 'site.attractions.view')
+    },
+    {
+      label: 'Grupos culturais',
+      href: '/admin/cultural-groups',
+      icon: Users,
+      visible: hasPermission(admin, 'site.culturalGroups.view')
+    },
+    {
+      label: 'Eventos',
+      href: '/admin/events',
+      icon: CalendarDays,
+      visible: hasPermission(admin, 'site.events.view')
+    },
+    {
+      label: 'Blog e artigos',
+      href: '/admin/articles',
+      icon: FileText,
+      visible: hasPermission(admin, 'blog.articles.view')
+    },
+    {
+      label: 'Usuários e permissões',
+      href: '/admin/users',
+      icon: ShieldCheck,
+      visible:
+        hasPermission(admin, 'users.view') ||
+        hasPermission(admin, 'users.invite') ||
+        hasPermission(admin, 'users.managePermissions')
+    }
+  ]
+
   return (
     <div className='min-h-screen bg-base-200'>
-      <header className='navbar bg-base-100 border-b border-base-300 px-4 sm:px-8'>
+      <header className='navbar border-b border-base-300 bg-base-100 px-4 sm:px-8'>
         <div className='flex-1'>
           <Link href='/admin' className='flex flex-col'>
-            <span className='font-bold text-lg'>
+            <span className='text-lg font-bold'>
               SFC <span className='text-primary'>Admin</span>
             </span>
 
@@ -42,62 +93,51 @@ async function ProtectedAdminContent({
         </div>
 
         <div className='flex items-center gap-3'>
-          <span className='hidden sm:block text-sm text-base-content/60'>
-            {admin.email}
-          </span>
+          <div className='hidden text-right sm:block'>
+            <p className='text-sm font-medium'>{admin.name || admin.email}</p>
+            <p className='text-xs text-base-content/50'>
+              {admin.isOwner ? 'Proprietário' : admin.profileType}
+            </p>
+          </div>
 
           <LogoutButton />
         </div>
       </header>
 
       <div className='flex min-h-[calc(100vh-65px)]'>
-        <aside className='hidden md:flex w-64 shrink-0 flex-col bg-base-100 border-r border-base-300 p-5'>
-          <p className='text-xs uppercase tracking-wider text-base-content/50 font-semibold mb-4'>
+        <aside className='hidden w-64 shrink-0 flex-col border-r border-base-300 bg-base-100 p-5 md:flex'>
+          <p className='mb-4 text-xs font-semibold uppercase tracking-wider text-base-content/50'>
             Gerenciamento
           </p>
 
           <nav className='space-y-1'>
-            <Link href='/admin' className='btn btn-ghost justify-start w-full'>
-              <LayoutDashboard size={18} />
-              Visão geral
-            </Link>
+            {navigation
+              .filter(item => item.visible)
+              .map(item => {
+                const Icon = item.icon
 
-            <Link
-              href='/admin/banners'
-              className='btn btn-ghost justify-start w-full'>
-              <Image size={18} />
-              Banners
-            </Link>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className='btn btn-ghost w-full justify-start'>
+                    <Icon size={18} />
+                    {item.label}
+                  </Link>
+                )
+              })}
 
-            <Link
-              href='/admin/attractions'
-              className='btn btn-ghost justify-start w-full'>
-              <MapPin size={18} />
-              Turismo
-            </Link>
-
-            <Link
-              href='/admin/cultural-groups'
-              className='btn btn-ghost justify-start w-full'>
-              <Users size={18} />
-              Grupos culturais
-            </Link>
-
-            <Link
-              href='/admin/events'
-              className='btn btn-ghost justify-start w-full'>
-              <CalendarDays size={18} />
-              Eventos
-            </Link>
-            <Link
-              href='/admin/importacao'
-              className='btn btn-ghost justify-start w-full'>
-              Importação
-            </Link>
+            {admin.isOwner && (
+              <Link
+                href='/admin/importacao'
+                className='btn btn-ghost w-full justify-start'>
+                Importação
+              </Link>
+            )}
           </nav>
         </aside>
 
-        <main className='flex-1 min-w-0 p-5 sm:p-8'>{children}</main>
+        <main className='min-w-0 flex-1 p-5 sm:p-8'>{children}</main>
       </div>
     </div>
   )
