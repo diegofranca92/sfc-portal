@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -28,12 +28,16 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       )
     }
 
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.edit')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
+    const admin = access.admin
     const { id } = await context.params
     const body = await request.json()
 
@@ -132,7 +136,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       seo: body.seo ?? {},
 
       updatedAt: now,
-      updatedBy: auth.uid,
+      updatedBy: admin.uid,
       publishedAt: status === 'published' ? (current.publishedAt ?? now) : null
     }
 
@@ -181,10 +185,13 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       )
     }
 
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.delete')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
     const { id } = await context.params

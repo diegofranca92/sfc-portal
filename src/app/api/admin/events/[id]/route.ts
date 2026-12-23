@@ -1,4 +1,4 @@
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -83,13 +83,14 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     )
   }
 
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.edit')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {
+    const admin = access.admin
     const { id } = await params
     const reference = adminDb.collection(COLLECTION).doc(id)
     const document = await reference.get()
@@ -129,7 +130,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       createdAt: previous.createdAt,
       createdBy: previous.createdBy,
       updatedAt: now,
-      updatedBy: auth.uid,
+      updatedBy: admin.uid,
       publishedAt:
         event.status === 'published' ? (previous.publishedAt ?? now) : null
     }
@@ -178,10 +179,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     )
   }
 
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.delete')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {

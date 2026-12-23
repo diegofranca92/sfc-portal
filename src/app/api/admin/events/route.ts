@@ -1,4 +1,4 @@
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import type { PortalEvent } from '@/types/event'
 import { NextRequest, NextResponse } from 'next/server'
@@ -69,10 +69,10 @@ function validateEvent(event: ReturnType<typeof normalizeEvent>) {
 }
 
 export async function GET() {
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.view')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {
@@ -107,13 +107,14 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.create')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {
+    const admin = access.admin
     const body = (await request.json()) as Partial<PortalEvent>
     const event = normalizeEvent(body)
     const validationError = validateEvent(event)
@@ -141,8 +142,8 @@ export async function POST(request: NextRequest) {
       ...event,
       createdAt: now,
       updatedAt: now,
-      createdBy: auth.uid,
-      updatedBy: auth.uid,
+      createdBy: admin.uid,
+      updatedBy: admin.uid,
       publishedAt: event.status === 'published' ? now : null
     }
 

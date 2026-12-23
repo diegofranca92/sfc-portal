@@ -1,6 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent
+} from 'react'
 
 import {
   PERMISSION_GROUPS,
@@ -29,13 +35,6 @@ interface UserForm {
   permissions: Permission[]
 }
 
-const EMPTY_FORM: UserForm = {
-  name: '',
-  email: '',
-  profileType: 'author',
-  permissions: [...PROFILE_TEMPLATES.author]
-}
-
 const PROFILE_LABELS: Record<ProfileType, string> = {
   owner: 'Proprietário',
   administrator: 'Administrador',
@@ -51,21 +50,33 @@ const STATUS_LABELS: Record<UserStatus, string> = {
   suspended: 'Suspenso'
 }
 
-function hasAccess(currentUser: CurrentUser, permission: Permission): boolean {
+function hasAccess(currentUser: CurrentUser, permission: Permission) {
   return currentUser.isOwner || currentUser.permissions.includes(permission)
 }
 
 function getErrorMessage(data: unknown, fallback: string): string {
-  if (
-    data &&
-    typeof data === 'object' &&
-    'message' in data &&
-    typeof data.message === 'string'
-  ) {
-    return data.message
+  if (data && typeof data === 'object') {
+    if ('message' in data && typeof data.message === 'string') {
+      return data.message
+    }
+
+    if ('error' in data && typeof data.error === 'string') {
+      return data.error
+    }
   }
 
   return fallback
+}
+
+function getStatusClass(status: UserStatus) {
+  switch (status) {
+    case 'active':
+      return 'badge-success'
+    case 'pending':
+      return 'badge-warning'
+    case 'suspended':
+      return 'badge-error'
+  }
 }
 
 export function UsersManager({ currentUser }: UsersManagerProps) {
@@ -78,9 +89,14 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null)
-
-  const [form, setForm] = useState<UserForm>(EMPTY_FORM)
   const [invitationLink, setInvitationLink] = useState('')
+
+  const [form, setForm] = useState<UserForm>({
+    name: '',
+    email: '',
+    profileType: 'author',
+    permissions: []
+  })
 
   const canView = hasAccess(currentUser, 'users.view')
   const canInvite = hasAccess(currentUser, 'users.invite')
@@ -134,20 +150,39 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
     })
   }, [users, search])
 
-  const counters = useMemo(() => {
-    return {
+  const counters = useMemo(
+    () => ({
       total: users.length,
       active: users.filter(user => user.status === 'active').length,
       pending: users.filter(user => user.status === 'pending').length,
       suspended: users.filter(user => user.status === 'suspended').length
+    }),
+    [users]
+  )
+
+  function getAllowedTemplate(profileType: ProfileType): Permission[] {
+    if (profileType === 'owner' || profileType === 'custom') {
+      return []
     }
-  }, [users])
+
+    const template: Permission[] = PROFILE_TEMPLATES[profileType]
+
+    if (currentUser.isOwner) {
+      return [...template]
+    }
+
+    return template.filter((permission: Permission) =>
+      currentUser.permissions.includes(permission)
+    )
+  }
 
   function openCreateModal() {
     setEditingUser(null)
     setForm({
-      ...EMPTY_FORM,
-      permissions: [...PROFILE_TEMPLATES.author]
+      name: '',
+      email: '',
+      profileType: 'author',
+      permissions: getAllowedTemplate('author')
     })
     setInvitationLink('')
     setError('')
@@ -178,19 +213,21 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
   }
 
   function changeProfile(profileType: ProfileType) {
+    if (!currentUser.isOwner && !canManagePermissions) return
+
     setForm(previous => ({
       ...previous,
       profileType,
       permissions:
         profileType === 'custom'
           ? previous.permissions
-          : profileType === 'owner'
-            ? []
-            : [...PROFILE_TEMPLATES[profileType]]
+          : getAllowedTemplate(profileType)
     }))
   }
 
   function togglePermission(permission: Permission) {
+    if (!currentUser.isOwner && !canManagePermissions) return
+
     setForm(previous => {
       const exists = previous.permissions.includes(permission)
 
@@ -205,6 +242,8 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
   }
 
   function toggleGroup(permissions: readonly Permission[]) {
+    if (!currentUser.isOwner && !canManagePermissions) return
+
     setForm(previous => {
       const allSelected = permissions.every(permission =>
         previous.permissions.includes(permission)
@@ -224,7 +263,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
     })
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     setSaving(true)
@@ -239,11 +278,30 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
         ? `/api/admin/users/${editingUser?.uid}`
         : '/api/admin/users'
 
-      const payload = {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        profileType: form.profileType,
-        permissions: form.permissions
+      let payload: Record<string, unknown>
+
+      if (isEditing) {
+        payload = {}
+
+        if (canEdit) {
+          payload.name = form.name.trim()
+        }
+
+        if (canManagePermissions) {
+          payload.profileType = form.profileType
+          payload.permissions = form.permissions
+        }
+      } else {
+        payload = {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          profileType: form.profileType,
+          permissions: form.permissions
+        }
+      }
+
+      if (Object.keys(payload).length === 0) {
+        throw new Error('Você não possui permissão para alterar esses dados.')
       }
 
       const response = await fetch(endpoint, {
@@ -281,9 +339,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
   async function updateStatus(user: AdminUser, status: 'active' | 'suspended') {
     const action = status === 'active' ? 'ativar' : 'suspender'
 
-    if (!window.confirm(`Deseja ${action} ${user.name}?`)) {
-      return
-    }
+    if (!window.confirm(`Deseja ${action} ${user.name}?`)) return
 
     setError('')
     setSuccess('')
@@ -305,7 +361,11 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
         )
       }
 
-      setSuccess(status === 'active' ? 'Usuário ativado.' : 'Usuário suspenso.')
+      setSuccess(
+        status === 'active'
+          ? 'Usuário ativado. O acesso administrativo está liberado.'
+          : 'Usuário suspenso. O acesso administrativo foi bloqueado.'
+      )
 
       await loadUsers()
     } catch (err) {
@@ -371,15 +431,15 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
   }
 
   return (
-    <div className='space-y-6'>
+    <div className='min-w-0 space-y-6'>
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-        <div className='stat rounded-box border border-base-300 bg-base-100'>
+        <div className='stat min-w-0 rounded-box border border-base-300 bg-base-100'>
           <div className='stat-title'>Total</div>
           <div className='stat-value text-2xl'>{counters.total}</div>
           <div className='stat-desc'>Usuários cadastrados</div>
         </div>
 
-        <div className='stat rounded-box border border-base-300 bg-base-100'>
+        <div className='stat min-w-0 rounded-box border border-base-300 bg-base-100'>
           <div className='stat-title'>Ativos</div>
           <div className='stat-value text-2xl text-success'>
             {counters.active}
@@ -387,7 +447,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
           <div className='stat-desc'>Com acesso liberado</div>
         </div>
 
-        <div className='stat rounded-box border border-base-300 bg-base-100'>
+        <div className='stat min-w-0 rounded-box border border-base-300 bg-base-100'>
           <div className='stat-title'>Pendentes</div>
           <div className='stat-value text-2xl text-warning'>
             {counters.pending}
@@ -395,7 +455,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
           <div className='stat-desc'>Aguardando ativação</div>
         </div>
 
-        <div className='stat rounded-box border border-base-300 bg-base-100'>
+        <div className='stat min-w-0 rounded-box border border-base-300 bg-base-100'>
           <div className='stat-title'>Suspensos</div>
           <div className='stat-value text-2xl text-error'>
             {counters.suspended}
@@ -428,7 +488,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
         </div>
       )}
 
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+      <div className='flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
         <label className='input input-bordered flex w-full items-center gap-2 sm:max-w-md'>
           <svg
             xmlns='http://www.w3.org/2000/svg'
@@ -436,14 +496,14 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
             fill='none'
             stroke='currentColor'
             strokeWidth='2'
-            className='h-4 w-4 opacity-60'>
+            className='h-4 w-4 shrink-0 opacity-60'>
             <circle cx='11' cy='11' r='8' />
             <path d='m21 21-4.35-4.35' />
           </svg>
 
           <input
             type='search'
-            className='grow'
+            className='min-w-0 grow'
             placeholder='Buscar por nome ou e-mail...'
             value={search}
             onChange={event => setSearch(event.target.value)}
@@ -453,7 +513,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
         {canInvite && (
           <button
             type='button'
-            className='btn btn-primary'
+            className='btn btn-primary shrink-0'
             onClick={openCreateModal}>
             <span className='text-lg'>+</span>
             Convidar usuário
@@ -474,114 +534,205 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
             </p>
           </div>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='table'>
-              <thead>
-                <tr>
-                  <th>Usuário</th>
-                  <th>Perfil</th>
-                  <th>Situação</th>
-                  <th>Permissões</th>
-                  <th className='text-right'>Ações</th>
-                </tr>
-              </thead>
+          <>
+            {/* Tabela para telas médias e grandes */}
+            <div className='hidden overflow-x-auto md:block'>
+              <table className='table table-fixed w-full'>
+                <colgroup>
+                  <col className='w-[30%]' />
+                  <col className='w-[17%]' />
+                  <col className='w-[13%]' />
+                  <col className='w-[13%]' />
+                  <col className='w-[27%]' />
+                </colgroup>
 
-              <tbody>
-                {filteredUsers.map(user => (
-                  <tr key={user.uid}>
-                    <td>
-                      <div className='font-semibold'>{user.name}</div>
-                      <div className='text-xs text-base-content/60'>
-                        {user.email}
-                      </div>
-                    </td>
-
-                    <td>
-                      <span className='text-sm'>
-                        {PROFILE_LABELS[user.profileType]}
-                      </span>
-                      {user.isOwner && (
-                        <div className='badge badge-primary badge-sm mt-1'>
-                          Acesso total
-                        </div>
-                      )}
-                    </td>
-
-                    <td>
-                      <span
-                        className={`badge ${
-                          user.status === 'active'
-                            ? 'badge-success'
-                            : user.status === 'pending'
-                              ? 'badge-warning'
-                              : 'badge-error'
-                        } badge-outline`}>
-                        {STATUS_LABELS[user.status]}
-                      </span>
-                    </td>
-
-                    <td>
-                      {user.isOwner ? (
-                        <span className='text-sm font-medium'>Todas</span>
-                      ) : (
-                        <span className='text-sm'>
-                          {user.permissions.length} permissões
-                        </span>
-                      )}
-                    </td>
-
-                    <td>
-                      <div className='flex justify-end gap-1'>
-                        {(canEdit || canManagePermissions) && !user.isOwner && (
-                          <button
-                            type='button'
-                            className='btn btn-ghost btn-sm'
-                            onClick={() => openEditModal(user)}>
-                            Editar
-                          </button>
-                        )}
-
-                        {canSuspend && !user.isOwner && (
-                          <button
-                            type='button'
-                            className='btn btn-ghost btn-sm'
-                            onClick={() =>
-                              updateStatus(
-                                user,
-                                user.status === 'suspended'
-                                  ? 'active'
-                                  : 'suspended'
-                              )
-                            }>
-                            {user.status === 'suspended'
-                              ? 'Ativar'
-                              : 'Suspender'}
-                          </button>
-                        )}
-
-                        {canRemove && !user.isOwner && (
-                          <button
-                            type='button'
-                            className='btn btn-ghost btn-sm text-error'
-                            onClick={() => removeUser(user)}>
-                            Remover
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                <thead>
+                  <tr>
+                    <th>Usuário</th>
+                    <th>Perfil</th>
+                    <th>Situação</th>
+                    <th>Permissões</th>
+                    <th className='text-right'>Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody>
+                  {filteredUsers.map(user => (
+                    <tr key={user.uid} className='align-middle'>
+                      <td className='min-w-0'>
+                        <div
+                          className='truncate font-semibold'
+                          title={user.name}>
+                          {user.name}
+                        </div>
+                        <div
+                          className='break-all text-xs text-base-content/60'
+                          title={user.email}>
+                          {user.email}
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className='text-sm'>
+                          {PROFILE_LABELS[user.profileType]}
+                        </span>
+                        {user.isOwner && (
+                          <div className='mt-1'>
+                            <span className='badge badge-primary badge-sm'>
+                              Acesso total
+                            </span>
+                          </div>
+                        )}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`badge badge-outline whitespace-nowrap ${getStatusClass(user.status)}`}>
+                          {STATUS_LABELS[user.status]}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className='text-sm'>
+                          {user.isOwner
+                            ? 'Todas'
+                            : `${user.permissions.length} permissões`}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className='flex flex-wrap justify-end gap-1'>
+                          {(canEdit || canManagePermissions) &&
+                            !user.isOwner && (
+                              <button
+                                type='button'
+                                className='btn btn-ghost btn-xs'
+                                onClick={() => openEditModal(user)}>
+                                Editar
+                              </button>
+                            )}
+
+                          {canSuspend && !user.isOwner && (
+                            <button
+                              type='button'
+                              className={`btn btn-xs ${
+                                user.status === 'active'
+                                  ? 'btn-ghost'
+                                  : 'btn-outline btn-success'
+                              }`}
+                              onClick={() =>
+                                updateStatus(
+                                  user,
+                                  user.status === 'active'
+                                    ? 'suspended'
+                                    : 'active'
+                                )
+                              }>
+                              {user.status === 'active'
+                                ? 'Suspender'
+                                : 'Ativar'}
+                            </button>
+                          )}
+
+                          {canRemove && !user.isOwner && (
+                            <button
+                              type='button'
+                              className='btn btn-ghost btn-xs text-error'
+                              onClick={() => removeUser(user)}>
+                              Remover
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Cartões para telas pequenas */}
+            <div className='divide-y divide-base-300 md:hidden'>
+              {filteredUsers.map(user => (
+                <article key={user.uid} className='space-y-3 p-4'>
+                  <div className='flex min-w-0 items-start justify-between gap-3'>
+                    <div className='min-w-0'>
+                      <h3 className='break-words font-semibold'>{user.name}</h3>
+                      <p className='break-all text-xs text-base-content/60'>
+                        {user.email}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`badge badge-outline shrink-0 ${getStatusClass(user.status)}`}>
+                      {STATUS_LABELS[user.status]}
+                    </span>
+                  </div>
+
+                  <div className='flex flex-wrap items-center gap-2 text-sm'>
+                    <span className='rounded-lg bg-base-200 px-2 py-1'>
+                      {PROFILE_LABELS[user.profileType]}
+                    </span>
+
+                    {user.isOwner ? (
+                      <span className='badge badge-primary badge-sm'>
+                        Acesso total
+                      </span>
+                    ) : (
+                      <span className='text-xs text-base-content/60'>
+                        {user.permissions.length} permissões
+                      </span>
+                    )}
+                  </div>
+
+                  <div className='flex flex-wrap gap-2 border-t border-base-200 pt-3'>
+                    {(canEdit || canManagePermissions) && !user.isOwner && (
+                      <button
+                        type='button'
+                        className='btn btn-sm btn-outline'
+                        onClick={() => openEditModal(user)}>
+                        Editar
+                      </button>
+                    )}
+
+                    {canSuspend && !user.isOwner && (
+                      <button
+                        type='button'
+                        className={`btn btn-sm ${
+                          user.status === 'active'
+                            ? 'btn-ghost'
+                            : 'btn-outline btn-success'
+                        }`}
+                        onClick={() =>
+                          updateStatus(
+                            user,
+                            user.status === 'active' ? 'suspended' : 'active'
+                          )
+                        }>
+                        {user.status === 'active' ? 'Suspender' : 'Ativar'}
+                      </button>
+                    )}
+
+                    {canRemove && !user.isOwner && (
+                      <button
+                        type='button'
+                        className='btn btn-sm btn-ghost text-error'
+                        onClick={() => removeUser(user)}>
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
       {modalOpen && (
         <div className='fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:p-6'>
-          <div className='my-auto w-full max-w-4xl rounded-box border border-base-300 bg-base-100 shadow-2xl'>
-            <div className='flex items-start justify-between border-b border-base-300 p-5'>
-              <div>
+          <div className='my-auto w-full max-w-4xl overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-2xl'>
+            <div className='flex items-start justify-between gap-4 border-b border-base-300 p-5'>
+              <div className='min-w-0'>
                 <h2 className='text-xl font-bold'>
                   {editingUser ? 'Editar usuário' : 'Convidar usuário'}
                 </h2>
@@ -592,7 +743,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
 
               <button
                 type='button'
-                className='btn btn-circle btn-ghost btn-sm'
+                className='btn btn-circle btn-ghost btn-sm shrink-0'
                 onClick={closeModal}
                 disabled={saving}
                 aria-label='Fechar'>
@@ -638,14 +789,14 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
                     </button>
 
                     <p className='mt-3 text-xs text-base-content/60'>
-                      A conta continuará pendente até ser ativada por alguém com
-                      permissão para gerenciar usuários.
+                      Depois que a pessoa definir a senha, você poderá ativar o
+                      acesso administrativo diretamente nesta listagem.
                     </p>
                   </div>
                 )}
 
                 <div className='grid gap-4 sm:grid-cols-2'>
-                  <label className='form-control'>
+                  <label className='form-control min-w-0'>
                     <span className='label-text mb-2 font-medium'>
                       Nome completo
                     </span>
@@ -660,12 +811,12 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
                       }
                       required
                       minLength={2}
-                      disabled={saving}
+                      disabled={saving || (Boolean(editingUser) && !canEdit)}
                       placeholder='Nome do colaborador'
                     />
                   </label>
 
-                  <label className='form-control'>
+                  <label className='form-control min-w-0'>
                     <span className='label-text mb-2 font-medium'>E-mail</span>
                     <input
                       type='email'
@@ -732,7 +883,7 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
                     return (
                       <section
                         key={group.id}
-                        className='rounded-box border border-base-300'>
+                        className='overflow-hidden rounded-box border border-base-300'>
                         <div className='flex flex-wrap items-center justify-between gap-3 border-b border-base-300 bg-base-200/40 px-4 py-3'>
                           <div>
                             <h3 className='font-semibold'>{group.label}</h3>
@@ -757,10 +908,10 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
                           {group.permissions.map(permission => (
                             <label
                               key={permission}
-                              className='flex cursor-pointer items-start gap-3'>
+                              className='flex min-w-0 cursor-pointer items-start gap-3'>
                               <input
                                 type='checkbox'
-                                className='checkbox checkbox-primary checkbox-sm mt-0.5'
+                                className='checkbox checkbox-primary checkbox-sm mt-0.5 shrink-0'
                                 checked={form.permissions.includes(permission)}
                                 disabled={saving || !canChangeGroup}
                                 onChange={() => togglePermission(permission)}
@@ -806,7 +957,12 @@ export function UsersManager({ currentUser }: UsersManagerProps) {
                   <button
                     type='submit'
                     className='btn btn-primary'
-                    disabled={saving}>
+                    disabled={
+                      saving ||
+                      (Boolean(editingUser) &&
+                        !canEdit &&
+                        !canManagePermissions)
+                    }>
                     {saving && (
                       <span className='loading loading-spinner loading-sm' />
                     )}

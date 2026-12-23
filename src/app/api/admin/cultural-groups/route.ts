@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 
 function isSameOrigin(request: NextRequest) {
@@ -13,10 +13,13 @@ function isSameOrigin(request: NextRequest) {
 
 export async function GET() {
   try {
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.view')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
     const snapshot = await adminDb.collection('cultural-groups').get()
@@ -51,12 +54,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.create')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
+    const admin = access.admin
     const body = await request.json()
 
     const title = String(body.title ?? '').trim()
@@ -143,8 +150,8 @@ export async function POST(request: NextRequest) {
 
       createdAt: now,
       updatedAt: now,
-      createdBy: auth.uid,
-      updatedBy: auth.uid,
+      createdBy: admin.uid,
+      updatedBy: admin.uid,
       publishedAt: status === 'published' ? now : null
     }
 
