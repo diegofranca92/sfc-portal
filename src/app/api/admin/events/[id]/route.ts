@@ -1,4 +1,10 @@
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -15,7 +21,6 @@ interface RouteParams {
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
   return !origin || origin === request.nextUrl.origin
 }
 
@@ -123,6 +128,25 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     const previous = document.data() as PortalEvent
+
+    const transitionPermission = getContentStatusTransitionPermission(
+      'events',
+      previous.status,
+      event.status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        {
+          error:
+            event.status === 'published'
+              ? 'Você não possui permissão para publicar eventos.'
+              : 'Você não possui permissão para retirar eventos do ar.'
+        },
+        { status: 403 }
+      )
+    }
+
     const now = new Date().toISOString()
 
     const payload = {
@@ -136,6 +160,49 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     await reference.update(payload)
+
+    const beforeSnapshot = buildContentAuditSnapshot('event', previous)
+    const afterSnapshot = buildContentAuditSnapshot('event', payload)
+
+    const auditUpdated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.updated',
+      targetType: 'event',
+      targetId: id,
+      targetName: event.title,
+      description: `Atualizou o evento "${event.title}".`,
+      before: beforeSnapshot,
+      after: afterSnapshot
+    })
+
+    let auditTransition = true
+
+    if (previous.status !== event.status && event.status === 'published') {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'event',
+        targetId: id,
+        targetName: event.title,
+        description: `Publicou o evento "${event.title}".`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    } else if (
+      previous.status === 'published' &&
+      event.status !== 'published'
+    ) {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.unpublished',
+        targetType: 'event',
+        targetId: id,
+        targetName: event.title,
+        description: `Retirou o evento "${event.title}" do ar.`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    }
 
     const oldFileIds = new Set(
       getMediaFileIds({
@@ -161,7 +228,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       event: {
         ...payload,
         id
-      }
+      },
+      auditWarning: !auditUpdated || !auditTransition
     })
   } catch {
     return NextResponse.json(
@@ -186,6 +254,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   }
 
   try {
+    const admin = access.admin
     const { id } = await params
     const reference = adminDb.collection(COLLECTION).doc(id)
     const document = await reference.get()
@@ -198,8 +267,19 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     }
 
     const event = document.data() as PortalEvent
+    const auditSnapshot = buildContentAuditSnapshot('event', event)
 
     await reference.delete()
+
+    const auditOk = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.deleted',
+      targetType: 'event',
+      targetId: id,
+      targetName: event.title,
+      description: `Excluiu o evento "${event.title}".`,
+      before: auditSnapshot
+    })
 
     const fileIds = getMediaFileIds({
       coverImage: event.coverImage,
@@ -208,7 +288,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     await Promise.all(fileIds.map(fileId => deleteImageKitFileIfUnused(fileId)))
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({
+      success: true,
+      auditWarning: !auditOk
+    })
   } catch {
     return NextResponse.json(
       { error: 'Não foi possível excluir o evento.' },

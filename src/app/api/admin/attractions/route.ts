@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
-  if (!origin) return true
-
-  return origin === new URL(request.url).origin
+  return !origin || origin === new URL(request.url).origin
 }
 
 type AttractionRecord = {
@@ -106,6 +109,19 @@ export async function POST(request: NextRequest) {
     const allowedStatuses = ['draft', 'published', 'archived']
     const status = allowedStatuses.includes(body.status) ? body.status : 'draft'
 
+    const transitionPermission = getContentStatusTransitionPermission(
+      'attractions',
+      'draft',
+      status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        { error: 'Você não possui permissão para publicar atrativos.' },
+        { status: 403 }
+      )
+    }
+
     const now = new Date().toISOString()
 
     const attraction = {
@@ -139,12 +155,39 @@ export async function POST(request: NextRequest) {
 
     const ref = await adminDb.collection('attractions').add(attraction)
 
+    const auditSnapshot = buildContentAuditSnapshot('attraction', attraction)
+
+    const auditCreated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.created',
+      targetType: 'attraction',
+      targetId: ref.id,
+      targetName: title,
+      description: `Criou o atrativo "${title}".`,
+      after: auditSnapshot
+    })
+
+    let auditPublished = true
+
+    if (status === 'published') {
+      auditPublished = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'attraction',
+        targetId: ref.id,
+        targetName: title,
+        description: `Publicou o atrativo "${title}".`,
+        after: auditSnapshot
+      })
+    }
+
     return NextResponse.json(
       {
         attraction: {
           id: ref.id,
           ...attraction
-        }
+        },
+        auditWarning: !auditCreated || !auditPublished
       },
       { status: 201 }
     )

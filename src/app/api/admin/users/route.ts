@@ -2,6 +2,10 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { NextRequest, NextResponse } from 'next/server'
 
 import {
+  buildUserAuditSnapshot,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
+import {
   getAllPermissions,
   isProfileType,
   isValidPermission,
@@ -12,6 +16,11 @@ import { getAdminSession } from '@/lib/auth/session'
 import { adminAuth, adminDb } from '@/lib/firebase/firebase-admin'
 
 const COLLECTION = 'adminUsers'
+
+function isSameOrigin(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  return !origin || origin === request.nextUrl.origin
+}
 
 function normalizeEmail(value: unknown): string {
   return typeof value === 'string' ? value.trim().toLowerCase() : ''
@@ -97,6 +106,10 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ message: 'Origem inválida.' }, { status: 403 })
+  }
+
   const actor = await getAdminSession()
 
   if (!actor) {
@@ -114,7 +127,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
 
     const name = typeof body.name === 'string' ? body.name.trim() : ''
-
     const email = normalizeEmail(body.email)
 
     const profileType = isProfileType(body.profileType)
@@ -209,7 +221,6 @@ export async function POST(request: NextRequest) {
     }
 
     const userRef = adminDb.collection(COLLECTION).doc(authUser.uid)
-
     const existing = await userRef.get()
 
     if (existing.exists) {
@@ -219,7 +230,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    await userRef.set({
+    const userData = {
       uid: authUser.uid,
       name,
       email,
@@ -230,9 +241,24 @@ export async function POST(request: NextRequest) {
       invitedBy: actor.uid,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
-    })
+    }
+
+    await userRef.set(userData)
 
     const invitationLink = await adminAuth.generatePasswordResetLink(email)
+
+    const auditOk = await writeAdminAuditLog({
+      actor,
+      action: 'user.invited',
+      targetType: 'user',
+      targetId: authUser.uid,
+      targetName: name,
+      description: `Convidou ${name} (${email}) para o painel administrativo.`,
+      after: buildUserAuditSnapshot({
+        ...userData,
+        status: 'pending'
+      })
+    })
 
     return NextResponse.json(
       {
@@ -247,7 +273,8 @@ export async function POST(request: NextRequest) {
           isOwner: false
         },
         invitationLink,
-        availablePermissions: getAllPermissions()
+        availablePermissions: getAllPermissions(),
+        auditWarning: !auditOk
       },
       { status: 201 }
     )

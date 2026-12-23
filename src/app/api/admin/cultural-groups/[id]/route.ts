@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -13,10 +19,7 @@ interface RouteContext {
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
-  if (!origin) return true
-
-  return origin === new URL(request.url).origin
+  return !origin || origin === new URL(request.url).origin
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
@@ -88,6 +91,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const allowedStatuses = ['draft', 'published', 'archived']
     const status = allowedStatuses.includes(body.status) ? body.status : 'draft'
 
+    const transitionPermission = getContentStatusTransitionPermission(
+      'culturalGroups',
+      current.status,
+      status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        {
+          error:
+            status === 'published'
+              ? 'Você não possui permissão para publicar grupos culturais.'
+              : 'Você não possui permissão para retirar grupos culturais do ar.'
+        },
+        { status: 403 }
+      )
+    }
+
     const now = new Date().toISOString()
 
     const updated = {
@@ -96,23 +117,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       description,
       excerpt,
       category: body.category ?? 'other',
-
       coverImage: {
         ...body.coverImage,
         alt: String(body.coverImage.alt ?? title)
       },
-
       gallery: Array.isArray(body.gallery) ? body.gallery : [],
-
       history: String(body.history ?? ''),
       activities: Array.isArray(body.activities)
         ? body.activities
             .map((value: unknown) => String(value).trim())
             .filter(Boolean)
         : [],
-
       neighborhood: String(body.neighborhood ?? '').trim(),
-
       contact: {
         name: String(body.contact?.name ?? '').trim(),
         phone: String(body.contact?.phone ?? '').trim(),
@@ -120,27 +136,63 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         instagram: String(body.contact?.instagram ?? '').trim(),
         website: String(body.contact?.website ?? '').trim()
       },
-
       foundedAt: String(body.foundedAt ?? '').trim(),
-
       socialLinks: {
         instagram: String(body.socialLinks?.instagram ?? '').trim(),
         facebook: String(body.socialLinks?.facebook ?? '').trim(),
         youtube: String(body.socialLinks?.youtube ?? '').trim(),
         website: String(body.socialLinks?.website ?? '').trim()
       },
-
       status,
       featured: Boolean(body.featured),
       featuredOrder: Number(body.featuredOrder ?? 0),
       seo: body.seo ?? {},
-
       updatedAt: now,
       updatedBy: admin.uid,
       publishedAt: status === 'published' ? (current.publishedAt ?? now) : null
     }
 
     await ref.update(updated)
+
+    const beforeSnapshot = buildContentAuditSnapshot('cultural-group', current)
+    const afterSnapshot = buildContentAuditSnapshot('cultural-group', updated)
+
+    const auditUpdated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.updated',
+      targetType: 'cultural-group',
+      targetId: id,
+      targetName: title,
+      description: `Atualizou o grupo cultural "${title}".`,
+      before: beforeSnapshot,
+      after: afterSnapshot
+    })
+
+    let auditTransition = true
+
+    if (current.status !== status && status === 'published') {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'cultural-group',
+        targetId: id,
+        targetName: title,
+        description: `Publicou o grupo cultural "${title}".`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    } else if (current.status === 'published' && status !== 'published') {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.unpublished',
+        targetType: 'cultural-group',
+        targetId: id,
+        targetName: title,
+        description: `Retirou o grupo cultural "${title}" do ar.`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    }
 
     const oldFileIds = getMediaFileIds({
       coverImage: current.coverImage,
@@ -164,7 +216,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       group: {
         id,
         ...updated
-      }
+      },
+      auditWarning: !auditUpdated || !auditTransition
     })
   } catch (error) {
     console.error('Erro ao atualizar grupo cultural:', error)
@@ -194,6 +247,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       )
     }
 
+    const admin = access.admin
     const { id } = await context.params
     const ref = adminDb.collection('cultural-groups').doc(id)
     const snapshot = await ref.get()
@@ -206,8 +260,19 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     const group = snapshot.data()!
+    const auditSnapshot = buildContentAuditSnapshot('cultural-group', group)
 
     await ref.delete()
+
+    const auditOk = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.deleted',
+      targetType: 'cultural-group',
+      targetId: id,
+      targetName: String(group.title ?? ''),
+      description: `Excluiu o grupo cultural "${String(group.title ?? id)}".`,
+      before: auditSnapshot
+    })
 
     const fileIds = getMediaFileIds({
       coverImage: group.coverImage,
@@ -218,7 +283,10 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       await deleteImageKitFileIfUnused(fileId)
     }
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({
+      success: true,
+      auditWarning: !auditOk
+    })
   } catch (error) {
     console.error('Erro ao excluir grupo cultural:', error)
 

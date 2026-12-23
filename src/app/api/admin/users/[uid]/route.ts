@@ -2,6 +2,10 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { NextRequest, NextResponse } from 'next/server'
 
 import {
+  buildUserAuditSnapshot,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
+import {
   isProfileType,
   isValidPermission,
   type Permission
@@ -15,6 +19,11 @@ interface RouteContext {
   params: Promise<{ uid: string }>
 }
 
+function isSameOrigin(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  return !origin || origin === request.nextUrl.origin
+}
+
 function canAssignPermissions(
   actor: NonNullable<Awaited<ReturnType<typeof getAdminSession>>>,
   permissions: Permission[]
@@ -25,6 +34,10 @@ function canAssignPermissions(
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ message: 'Origem inválida.' }, { status: 403 })
+  }
+
   const actor = await getAdminSession()
 
   if (!actor) {
@@ -35,7 +48,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   if (!uid || uid === actor.uid) {
     return NextResponse.json(
-      { message: 'Não é permitido alterar sua própria conta por esta rota.' },
+      {
+        message: 'Não é permitido alterar sua própria conta por esta rota.'
+      },
       { status: 400 }
     )
   }
@@ -192,8 +207,93 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       await adminAuth.updateUser(uid, { disabled: false })
     }
 
+    // Tipagem explícita para preservar os campos dinâmicos do Firestore.
+    const updatedUser: Record<string, unknown> = {
+      ...current,
+      ...updates,
+      updatedAt: new Date().toISOString()
+    }
+
+    const beforeSnapshot = buildUserAuditSnapshot(current)
+    const afterSnapshot = buildUserAuditSnapshot(updatedUser)
+
+    const auditResults: boolean[] = []
+
+    const permissionsChanged =
+      updates.permissions !== undefined &&
+      JSON.stringify(current.permissions ?? []) !==
+        JSON.stringify(updates.permissions)
+
+    if (permissionsChanged) {
+      auditResults.push(
+        await writeAdminAuditLog({
+          actor,
+          action: 'user.permissions_changed',
+          targetType: 'user',
+          targetId: uid,
+          targetName: String(updatedUser.name ?? ''),
+          description: `Alterou as permissões de ${String(updatedUser.name ?? uid)}.`,
+          before: beforeSnapshot,
+          after: afterSnapshot
+        })
+      )
+    }
+
+    const profileChanged =
+      updates.profileType !== undefined &&
+      updates.profileType !== current.profileType
+
+    const nameChanged =
+      updates.name !== undefined && updates.name !== current.name
+
+    if (profileChanged || nameChanged) {
+      auditResults.push(
+        await writeAdminAuditLog({
+          actor,
+          action: 'user.updated',
+          targetType: 'user',
+          targetId: uid,
+          targetName: String(updatedUser.name ?? ''),
+          description: `Atualizou os dados de ${String(updatedUser.name ?? uid)}.`,
+          before: beforeSnapshot,
+          after: afterSnapshot
+        })
+      )
+    }
+
+    if (updates.status === 'suspended' && current.status !== 'suspended') {
+      auditResults.push(
+        await writeAdminAuditLog({
+          actor,
+          action: 'user.suspended',
+          targetType: 'user',
+          targetId: uid,
+          targetName: String(updatedUser.name ?? ''),
+          description: `Suspendeu o acesso de ${String(updatedUser.name ?? uid)}.`,
+          before: beforeSnapshot,
+          after: afterSnapshot
+        })
+      )
+    }
+
+    if (updates.status === 'active' && current.status !== 'active') {
+      auditResults.push(
+        await writeAdminAuditLog({
+          actor,
+          action: 'user.activated',
+          targetType: 'user',
+          targetId: uid,
+          targetName: String(updatedUser.name ?? ''),
+          description: `Ativou o acesso de ${String(updatedUser.name ?? uid)}.`,
+          before: beforeSnapshot,
+          after: afterSnapshot
+        })
+      )
+    }
+
     return NextResponse.json({
-      message: 'Usuário atualizado com sucesso.'
+      message: 'Usuário atualizado com sucesso.',
+      auditWarning: auditResults.some(result => !result)
     })
   } catch (error) {
     console.error('Erro ao atualizar usuário:', error)
@@ -205,7 +305,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ message: 'Origem inválida.' }, { status: 403 })
+  }
+
   const actor = await getAdminSession()
 
   if (!actor) {
@@ -238,7 +342,9 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     )
   }
 
-  if (snapshot.data()?.isOwner === true) {
+  const current = snapshot.data()
+
+  if (current?.isOwner === true) {
     return NextResponse.json(
       { message: 'O proprietário não pode ser removido.' },
       { status: 403 }
@@ -246,11 +352,24 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   }
 
   try {
+    const auditSnapshot = buildUserAuditSnapshot(current)
+
     await adminAuth.deleteUser(uid)
     await userRef.delete()
 
+    const auditOk = await writeAdminAuditLog({
+      actor,
+      action: 'user.removed',
+      targetType: 'user',
+      targetId: uid,
+      targetName: String(current?.name ?? ''),
+      description: `Removeu o usuário ${String(current?.name ?? uid)} do painel administrativo.`,
+      before: auditSnapshot
+    })
+
     return NextResponse.json({
-      message: 'Usuário removido com sucesso.'
+      message: 'Usuário removido com sucesso.',
+      auditWarning: !auditOk
     })
   } catch (error) {
     console.error('Erro ao remover usuário:', error)

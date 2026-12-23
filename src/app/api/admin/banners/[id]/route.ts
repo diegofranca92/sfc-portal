@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  buildContentAuditSnapshot,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -79,11 +84,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       )
     }
 
-    const previousData = existing.data()
-
-    const placement = body.placement ?? previousData?.placement ?? 'home'
-
-    const alignment = body.alignment ?? previousData?.alignment ?? 'left'
+    const previousData = existing.data()!
+    const placement = body.placement ?? previousData.placement ?? 'home'
+    const alignment = body.alignment ?? previousData.alignment ?? 'left'
 
     if (!isBannerPlacement(placement)) {
       return NextResponse.json(
@@ -99,9 +102,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       )
     }
 
+    if (
+      Boolean(body.enabled) !== Boolean(previousData.enabled) &&
+      !hasPermission(admin, 'site.banners.toggle')
+    ) {
+      return NextResponse.json(
+        {
+          error: 'Você não possui permissão para ativar ou desativar banners.'
+        },
+        { status: 403 }
+      )
+    }
+
     const previousFileIds = getMediaFileIds({
-      image: previousData?.image,
-      mobileImage: previousData?.mobileImage
+      image: previousData.image,
+      mobileImage: previousData.mobileImage
     })
 
     const newFileIds = getMediaFileIds({
@@ -143,6 +158,23 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     await document.update(updatedData)
 
+    const beforeSnapshot = buildContentAuditSnapshot('banner', previousData)
+    const afterSnapshot = buildContentAuditSnapshot('banner', updatedData)
+
+    const auditOk = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.updated',
+      targetType: 'banner',
+      targetId: id,
+      targetName: updatedData.title,
+      description: `Atualizou o banner "${updatedData.title}".`,
+      before: beforeSnapshot,
+      after: afterSnapshot,
+      metadata: {
+        enabledChanged: Boolean(previousData.enabled) !== updatedData.enabled
+      }
+    })
+
     const cleanupResults = []
 
     for (const fileId of previousFileIds) {
@@ -152,7 +184,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
       try {
         const result = await deleteImageKitFileIfUnused(fileId)
-
         cleanupResults.push({
           fileId,
           ...result
@@ -178,7 +209,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         ...previousData,
         ...updatedData
       },
-      cleanup: cleanupResults
+      cleanup: cleanupResults,
+      auditWarning: !auditOk
     })
   } catch (error) {
     console.error('Erro ao atualizar banner:', error)
@@ -202,6 +234,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   }
 
   try {
+    const admin = access.admin
     const { id } = await context.params
 
     const document = adminDb.collection('banners').doc(id)
@@ -214,21 +247,31 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       )
     }
 
-    const bannerData = existing.data()
+    const bannerData = existing.data()!
+    const auditSnapshot = buildContentAuditSnapshot('banner', bannerData)
 
     const fileIds = getMediaFileIds({
-      image: bannerData?.image,
-      mobileImage: bannerData?.mobileImage
+      image: bannerData.image,
+      mobileImage: bannerData.mobileImage
     })
 
     await document.delete()
+
+    const auditOk = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.deleted',
+      targetType: 'banner',
+      targetId: id,
+      targetName: String(bannerData.title ?? ''),
+      description: `Excluiu o banner "${String(bannerData.title ?? id)}".`,
+      before: auditSnapshot
+    })
 
     const cleanupResults = []
 
     for (const fileId of fileIds) {
       try {
         const result = await deleteImageKitFileIfUnused(fileId)
-
         cleanupResults.push({
           fileId,
           ...result
@@ -246,7 +289,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({
       success: true,
-      cleanup: cleanupResults
+      cleanup: cleanupResults,
+      auditWarning: !auditOk
     })
   } catch (error) {
     console.error('Erro ao excluir banner:', error)

@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import {
   deleteImageKitFileIfUnused,
@@ -13,10 +19,7 @@ interface RouteContext {
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
-  if (!origin) return true
-
-  return origin === new URL(request.url).origin
+  return !origin || origin === new URL(request.url).origin
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
@@ -88,6 +91,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const allowedStatuses = ['draft', 'published', 'archived']
     const status = allowedStatuses.includes(body.status) ? body.status : 'draft'
 
+    const transitionPermission = getContentStatusTransitionPermission(
+      'attractions',
+      current.status,
+      status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        {
+          error:
+            status === 'published'
+              ? 'Você não possui permissão para publicar atrativos.'
+              : 'Você não possui permissão para retirar atrativos do ar.'
+        },
+        { status: 403 }
+      )
+    }
+
     const now = new Date().toISOString()
 
     const updated = {
@@ -119,10 +140,52 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     await ref.update(updated)
 
-    const oldFileIds = getMediaFileIds({
-      coverImage: current.coverImage,
-      gallery: current.gallery
+    const beforeSnapshot = buildContentAuditSnapshot('attraction', current)
+    const afterSnapshot = buildContentAuditSnapshot('attraction', updated)
+
+    const auditUpdated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.updated',
+      targetType: 'attraction',
+      targetId: id,
+      targetName: title,
+      description: `Atualizou o atrativo "${title}".`,
+      before: beforeSnapshot,
+      after: afterSnapshot
     })
+
+    let auditTransition = true
+
+    if (current.status !== status && status === 'published') {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'attraction',
+        targetId: id,
+        targetName: title,
+        description: `Publicou o atrativo "${title}".`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    } else if (current.status === 'published' && status !== 'published') {
+      auditTransition = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.unpublished',
+        targetType: 'attraction',
+        targetId: id,
+        targetName: title,
+        description: `Retirou o atrativo "${title}" do ar.`,
+        before: beforeSnapshot,
+        after: afterSnapshot
+      })
+    }
+
+    const oldFileIds = new Set(
+      getMediaFileIds({
+        coverImage: current.coverImage,
+        gallery: current.gallery
+      })
+    )
 
     const newFileIds = new Set(
       getMediaFileIds({
@@ -131,17 +194,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       })
     )
 
-    for (const fileId of oldFileIds) {
-      if (!newFileIds.has(fileId)) {
-        await deleteImageKitFileIfUnused(fileId)
-      }
-    }
+    await Promise.all(
+      [...oldFileIds]
+        .filter(fileId => !newFileIds.has(fileId))
+        .map(fileId => deleteImageKitFileIfUnused(fileId))
+    )
 
     return NextResponse.json({
       attraction: {
         id,
         ...updated
-      }
+      },
+      auditWarning: !auditUpdated || !auditTransition
     })
   } catch (error) {
     console.error('Erro ao atualizar atrativo:', error)
@@ -171,7 +235,9 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       )
     }
 
+    const admin = access.admin
     const { id } = await context.params
+
     const ref = adminDb.collection('attractions').doc(id)
     const snapshot = await ref.get()
 
@@ -183,19 +249,31 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     const attraction = snapshot.data()!
+    const auditSnapshot = buildContentAuditSnapshot('attraction', attraction)
 
     await ref.delete()
+
+    const auditOk = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.deleted',
+      targetType: 'attraction',
+      targetId: id,
+      targetName: String(attraction.title ?? ''),
+      description: `Excluiu o atrativo "${String(attraction.title ?? id)}".`,
+      before: auditSnapshot
+    })
 
     const fileIds = getMediaFileIds({
       coverImage: attraction.coverImage,
       gallery: attraction.gallery
     })
 
-    for (const fileId of fileIds) {
-      await deleteImageKitFileIfUnused(fileId)
-    }
+    await Promise.all(fileIds.map(fileId => deleteImageKitFileIfUnused(fileId)))
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({
+      success: true,
+      auditWarning: !auditOk
+    })
   } catch (error) {
     console.error('Erro ao excluir atrativo:', error)
 

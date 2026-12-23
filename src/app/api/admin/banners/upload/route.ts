@@ -21,7 +21,6 @@ const UPLOAD_PERMISSIONS: Permission[] = [
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
   return !origin || origin === request.nextUrl.origin
 }
 
@@ -102,7 +101,6 @@ export async function POST(request: NextRequest) {
     }
 
     const uploadData = new FormData()
-
     uploadData.append('file', file, file.name)
     uploadData.append('fileName', file.name)
     uploadData.append('folder', '/sfc/banners')

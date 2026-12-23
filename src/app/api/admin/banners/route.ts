@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  buildContentAuditSnapshot,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
 import { getApiAdminAccess } from '@/lib/auth/admin-api'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import type { BannerAlignment, BannerPlacement } from '@/types/banner'
@@ -185,13 +189,26 @@ export async function POST(request: NextRequest) {
 
     const document = await adminDb.collection('banners').add(bannerData)
 
+    const auditSnapshot = buildContentAuditSnapshot('banner', bannerData)
+
+    const auditCreated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.created',
+      targetType: 'banner',
+      targetId: document.id,
+      targetName: title,
+      description: `Criou o banner "${title}".`,
+      after: auditSnapshot
+    })
+
     return NextResponse.json(
       {
         success: true,
         banner: {
           id: document.id,
           ...bannerData
-        }
+        },
+        auditWarning: !auditCreated
       },
       { status: 201 }
     )
