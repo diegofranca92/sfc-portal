@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import CulturalGroupManager from '@/components/admin/cultural-groups/cultural-group-manager'
+import { requireAdminPermission } from '@/lib/auth/authorization'
 
 export const metadata: Metadata = {
   title: 'Grupos culturais | Painel administrativo',
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
     'Gerenciamento dos grupos e manifestações culturais de São Francisco do Conde.'
 }
 
-export default function CulturalGroupsAdminPage() {
+export default async function CulturalGroupsAdminPage() {
+  await requireAdminPermission('site.culturalGroups.view')
+
   return (
     <div className='space-y-6'>
       <div>

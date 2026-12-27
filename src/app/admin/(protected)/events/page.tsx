@@ -1,11 +1,14 @@
 import { EventManager } from '@/components/admin/events/event-manager'
+import { requireAdminPermission } from '@/lib/auth/authorization'
 import { CalendarDays } from 'lucide-react'
 
 export const metadata = {
   title: 'Eventos | Administração SFC'
 }
 
-export default function EventsAdminPage() {
+export default async function EventsAdminPage() {
+  await requireAdminPermission('site.events.view')
+
   return (
     <div className='space-y-6'>
       <div>

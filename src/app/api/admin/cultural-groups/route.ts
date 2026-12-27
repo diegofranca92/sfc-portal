@@ -1,31 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
-  if (!origin) return true
-
-  return origin === new URL(request.url).origin
+  return !origin || origin === new URL(request.url).origin
 }
 
 export async function GET() {
   try {
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.view')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
     const snapshot = await adminDb.collection('cultural-groups').get()
 
-    const groups: Array<{ id: string; featuredOrder?: number | string }> =
-      snapshot.docs.map(doc => ({
-        ...doc.data(),
-        id: doc.id
-      }))
+    const groups: Array<{
+      id: string
+      featuredOrder?: number | string
+    }> = snapshot.docs.map(doc => ({
+      ...doc.data(),
+      id: doc.id
+    }))
 
     groups.sort(
       (a, b) => Number(a.featuredOrder ?? 0) - Number(b.featuredOrder ?? 0)
@@ -51,12 +59,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const auth = await getApiAdmin()
+    const access = await getApiAdminAccess('site.culturalGroups.create')
 
-    if (!auth) {
-      return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+    if (!access.authorized) {
+      return NextResponse.json(
+        { error: access.error },
+        { status: access.status }
+      )
     }
 
+    const admin = access.admin
     const body = await request.json()
 
     const title = String(body.title ?? '').trim()
@@ -94,6 +106,21 @@ export async function POST(request: NextRequest) {
     const allowedStatuses = ['draft', 'published', 'archived']
     const status = allowedStatuses.includes(body.status) ? body.status : 'draft'
 
+    const transitionPermission = getContentStatusTransitionPermission(
+      'culturalGroups',
+      'draft',
+      status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        {
+          error: 'Você não possui permissão para publicar grupos culturais.'
+        },
+        { status: 403 }
+      )
+    }
+
     const now = new Date().toISOString()
 
     const group = {
@@ -102,23 +129,18 @@ export async function POST(request: NextRequest) {
       description,
       excerpt,
       category: body.category ?? 'other',
-
       coverImage: {
         ...body.coverImage,
         alt: String(body.coverImage.alt ?? title)
       },
-
       gallery: Array.isArray(body.gallery) ? body.gallery : [],
-
       history: String(body.history ?? ''),
       activities: Array.isArray(body.activities)
         ? body.activities
             .map((value: unknown) => String(value).trim())
             .filter(Boolean)
         : [],
-
       neighborhood: String(body.neighborhood ?? '').trim(),
-
       contact: {
         name: String(body.contact?.name ?? '').trim(),
         phone: String(body.contact?.phone ?? '').trim(),
@@ -126,36 +148,59 @@ export async function POST(request: NextRequest) {
         instagram: String(body.contact?.instagram ?? '').trim(),
         website: String(body.contact?.website ?? '').trim()
       },
-
       foundedAt: String(body.foundedAt ?? '').trim(),
-
       socialLinks: {
         instagram: String(body.socialLinks?.instagram ?? '').trim(),
         facebook: String(body.socialLinks?.facebook ?? '').trim(),
         youtube: String(body.socialLinks?.youtube ?? '').trim(),
         website: String(body.socialLinks?.website ?? '').trim()
       },
-
       status,
       featured: Boolean(body.featured),
       featuredOrder: Number(body.featuredOrder ?? 0),
       seo: body.seo ?? {},
-
       createdAt: now,
       updatedAt: now,
-      createdBy: auth.uid,
-      updatedBy: auth.uid,
+      createdBy: admin.uid,
+      updatedBy: admin.uid,
       publishedAt: status === 'published' ? now : null
     }
 
     const ref = await adminDb.collection('cultural-groups').add(group)
+
+    const auditSnapshot = buildContentAuditSnapshot('cultural-group', group)
+
+    const auditCreated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.created',
+      targetType: 'cultural-group',
+      targetId: ref.id,
+      targetName: title,
+      description: `Criou o grupo cultural "${title}".`,
+      after: auditSnapshot
+    })
+
+    let auditPublished = true
+
+    if (status === 'published') {
+      auditPublished = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'cultural-group',
+        targetId: ref.id,
+        targetName: title,
+        description: `Publicou o grupo cultural "${title}".`,
+        after: auditSnapshot
+      })
+    }
 
     return NextResponse.json(
       {
         group: {
           id: ref.id,
           ...group
-        }
+        },
+        auditWarning: !auditCreated || !auditPublished
       },
       { status: 201 }
     )

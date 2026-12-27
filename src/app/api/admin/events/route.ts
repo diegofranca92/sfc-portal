@@ -1,4 +1,10 @@
-import { getApiAdmin } from '@/lib/auth/admin-api'
+import {
+  buildContentAuditSnapshot,
+  getContentStatusTransitionPermission,
+  writeAdminAuditLog
+} from '@/lib/audit/admin-audit'
+import { getApiAdminAccess } from '@/lib/auth/admin-api'
+import { hasPermission } from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import type { PortalEvent } from '@/types/event'
 import { NextRequest, NextResponse } from 'next/server'
@@ -7,7 +13,6 @@ const COLLECTION = 'events'
 
 function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin')
-
   return !origin || origin === request.nextUrl.origin
 }
 
@@ -69,10 +74,10 @@ function validateEvent(event: ReturnType<typeof normalizeEvent>) {
 }
 
 export async function GET() {
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.view')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {
@@ -107,19 +112,34 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const auth = await getApiAdmin()
+  const access = await getApiAdminAccess('site.events.create')
 
-  if (!auth) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+  if (!access.authorized) {
+    return NextResponse.json({ error: access.error }, { status: access.status })
   }
 
   try {
+    const admin = access.admin
     const body = (await request.json()) as Partial<PortalEvent>
     const event = normalizeEvent(body)
+
     const validationError = validateEvent(event)
 
     if (validationError) {
       return NextResponse.json({ error: validationError }, { status: 400 })
+    }
+
+    const transitionPermission = getContentStatusTransitionPermission(
+      'events',
+      'draft',
+      event.status
+    )
+
+    if (transitionPermission && !hasPermission(admin, transitionPermission)) {
+      return NextResponse.json(
+        { error: 'Você não possui permissão para publicar eventos.' },
+        { status: 403 }
+      )
     }
 
     const duplicate = await adminDb
@@ -141,19 +161,46 @@ export async function POST(request: NextRequest) {
       ...event,
       createdAt: now,
       updatedAt: now,
-      createdBy: auth.uid,
-      updatedBy: auth.uid,
+      createdBy: admin.uid,
+      updatedBy: admin.uid,
       publishedAt: event.status === 'published' ? now : null
     }
 
     const document = await adminDb.collection(COLLECTION).add(payload)
+
+    const auditSnapshot = buildContentAuditSnapshot('event', payload)
+
+    const auditCreated = await writeAdminAuditLog({
+      actor: admin,
+      action: 'content.created',
+      targetType: 'event',
+      targetId: document.id,
+      targetName: event.title,
+      description: `Criou o evento "${event.title}".`,
+      after: auditSnapshot
+    })
+
+    let auditPublished = true
+
+    if (event.status === 'published') {
+      auditPublished = await writeAdminAuditLog({
+        actor: admin,
+        action: 'content.published',
+        targetType: 'event',
+        targetId: document.id,
+        targetName: event.title,
+        description: `Publicou o evento "${event.title}".`,
+        after: auditSnapshot
+      })
+    }
 
     return NextResponse.json(
       {
         event: {
           ...payload,
           id: document.id
-        }
+        },
+        auditWarning: !auditCreated || !auditPublished
       },
       { status: 201 }
     )
