@@ -48,6 +48,7 @@ export interface Article {
   publishedAt?: string | null
   publishedBy?: string | null
   review?: ArticleReview | null
+  reviewComment?: string | null
   seo: {
     title?: string
     description?: string

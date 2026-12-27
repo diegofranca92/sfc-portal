@@ -1,12 +1,9 @@
-
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
-import Underline from '@tiptap/extension-underline'
 import TextAlign from '@tiptap/extension-text-align'
 import Placeholder from '@tiptap/extension-placeholder'
 import CharacterCount from '@tiptap/extension-character-count'
@@ -93,18 +90,20 @@ export default function ArticleEditor({
       StarterKit.configure({
         heading: {
           levels: [1, 2, 3]
-        }
-      }),
+        },
 
-      Underline,
+        // O StarterKit do Tiptap 3 já inclui Link e Underline.
+        // Configure aqui para não registrar as extensões novamente.
+        link: {
+          openOnClick: false,
+          autolink: true,
+          HTMLAttributes: {
+            rel: 'noopener noreferrer nofollow',
+            target: '_blank'
+          }
+        },
 
-      Link.configure({
-        openOnClick: false,
-        autolink: true,
-        HTMLAttributes: {
-          rel: 'noopener noreferrer nofollow',
-          target: '_blank'
-        }
+        underline: {}
       }),
 
       TextAlign.configure({
@@ -139,7 +138,6 @@ export default function ArticleEditor({
     }
   })
 
-  // Atualiza os contadores quando o conteúdo do editor muda.
   useEffect(() => {
     if (!editor) return
 
@@ -152,7 +150,6 @@ export default function ArticleEditor({
       })
     }
 
-    // Calcula os números também para artigos já carregados.
     updateCounts()
 
     currentEditor.on('update', updateCounts)
@@ -169,8 +166,9 @@ export default function ArticleEditor({
   }
 
   function addLink() {
-    if (!editor) return
 
+     if (!editor) return
+     
     const previousUrl = editor.getAttributes('link').href ?? ''
     const url = window.prompt('Informe o endereço do link:', previousUrl)
 

@@ -119,7 +119,7 @@ const MODULES: ModuleDefinition[] = [
     id: 'articles',
     title: 'Artigos do blog',
     description: 'Produza e acompanhe os conteúdos editoriais.',
-    href: '/admin/articles',
+    href: '/admin/blog',
     icon: FileText
   },
   {
