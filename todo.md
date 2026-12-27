@@ -8,6 +8,13 @@
 - [ ] No Blog, Portal comercial, e Conteudo do Site - Preciso ter niveis diferentes de Usuário pra me ajudar a gerenciar os conteudos do site, pra que eu Revise ou possiveis futuros integtrantes do projeto
 
 
+### Novo Plano pra Recorrencia de acesso
+
+- [ ] **Criar Guia do Morador** - Publicar coisas uteis pra acessar na Cidade (Clinicas, mercados, Farmacias, Atendimentos, isso com informacoes basicas, nome e numero) 
+- [ ] Eventos Colaborativo - Criar um Form pra me mandarem, informacoes ja no padrao(Json) que meu crud de eventos ja aceite pra ficar facil pra mim publicar. 
+- [ ] Criar novo Projeto com SUbdominio pra aplicar cadastro das pessoas que irão mandar essas informações
+- [ ] Criar algo parecido pra Santo Amaro no futuro
+
 
 
 
