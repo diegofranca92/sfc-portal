@@ -238,12 +238,13 @@ export const PROFILE_TEMPLATES: Record<
   reviewer: [
     'dashboard.view',
     'blog.articles.view',
+    'blog.articles.approve',
     'reviews.historical.view',
     'reviews.historical.evaluate',
     'reviews.historical.requestChanges',
     'reviews.general.view',
     'reviews.general.evaluate',
-    'reviews.general.requestChanges'
+    'reviews.general.requestChanges',
   ]
 }
 
