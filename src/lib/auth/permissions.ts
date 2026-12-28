@@ -238,21 +238,26 @@ export const PROFILE_TEMPLATES: Record<
   reviewer: [
     'dashboard.view',
     'blog.articles.view',
-    'blog.articles.approve',
     'reviews.historical.view',
     'reviews.historical.evaluate',
     'reviews.historical.requestChanges',
     'reviews.general.view',
     'reviews.general.evaluate',
-    'reviews.general.requestChanges',
+    'reviews.general.requestChanges'
   ]
 }
 
+export function isOwnerUser(
+  user: Pick<AdminUser, 'isOwner' | 'profileType'>
+): boolean {
+  return user.isOwner === true || user.profileType === 'owner'
+}
+
 export function hasPermission(
-  user: Pick<AdminUser, 'isOwner' | 'permissions'>,
+  user: Pick<AdminUser, 'isOwner' | 'profileType' | 'permissions'>,
   permission: Permission
 ): boolean {
-  return user.isOwner || user.permissions.includes(permission)
+  return isOwnerUser(user) || user.permissions.includes(permission)
 }
 
 export function getAllPermissions(): Permission[] {
@@ -284,5 +289,9 @@ export function isProfileType(value: unknown): value is ProfileType {
 }
 
 export function isUserStatus(value: unknown): value is UserStatus {
-  return value === 'active' || value === 'pending' || value === 'suspended'
+  return (
+    value === 'active' ||
+    value === 'pending' ||
+    value === 'suspended'
+  )
 }

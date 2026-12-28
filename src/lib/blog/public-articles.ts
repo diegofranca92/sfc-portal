@@ -1,10 +1,10 @@
-
 import 'server-only'
 
 import { io } from 'next/cache'
+import type { DocumentData } from 'firebase-admin/firestore'
+
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import type { Article } from '@/types/article'
-import type { DocumentData } from 'firebase-admin/firestore'
 
 const COLLECTION = 'articles'
 
@@ -37,8 +37,6 @@ function normalizeArticle(
 }
 
 export async function getPublishedArticles(): Promise<Article[]> {
-  // Impede que operações internas do Firestore sejam executadas
-  // durante o prerender estático.
   await io()
 
   const snapshot = await adminDb
@@ -64,16 +62,21 @@ export async function getPublishedArticles(): Promise<Article[]> {
 export async function getPublishedArticleBySlug(
   slug: string
 ): Promise<Article | null> {
+  await io()
+
   const snapshot = await adminDb
     .collection(COLLECTION)
     .where('slug', '==', slug)
-    .where('status', '==', 'published')
     .limit(1)
     .get()
 
   if (snapshot.empty) return null
 
   const document = snapshot.docs[0]
+  const data = document.data()
 
-  return normalizeArticle(document.id, document.data())
+  // A consulta usa somente o slug; a publicação é validada aqui.
+  if (data.status !== 'published') return null
+
+  return normalizeArticle(document.id, data)
 }

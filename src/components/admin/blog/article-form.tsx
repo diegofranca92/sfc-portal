@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,8 +12,8 @@ import {
   LoaderCircle,
   Save,
   Send,
-  X,
-  UserRound
+  UserRound,
+  X
 } from 'lucide-react'
 import type { JSONContent } from '@tiptap/core'
 import { generateHTML } from '@tiptap/html'
@@ -38,6 +37,18 @@ interface UploadedImage {
   alt?: string
   width?: number
   height?: number
+}
+
+interface ArticleCapabilities {
+  isOwner: boolean
+  isAuthor: boolean
+  canEdit: boolean
+  canSubmit: boolean
+}
+
+interface ArticleEditorData extends Partial<Article> {
+  revisionStatus?: string | null
+  pendingRevision?: Record<string, unknown> | null
 }
 
 const EMPTY_CONTENT: JSONContent = {
@@ -143,7 +154,19 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
   const [status, setStatus] = useState<ArticleStatus>('draft')
+  const [reviewState, setReviewState] = useState('draft')
+
+  const [capabilities, setCapabilities] = useState<ArticleCapabilities>({
+    isOwner: false,
+    isAuthor: true,
+    canEdit: true,
+    canSubmit: true
+  })
+
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null)
+  const [publishedAt, setPublishedAt] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
@@ -160,9 +183,11 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
 
   const [content, setContent] = useState<JSONContent>(EMPTY_CONTENT)
   const [authorName, setAuthorName] = useState('')
-  const [reviewComment, setReviewComment] = useState('')
 
-  const [publishedAt, setPublishedAt] = useState<string | null>(null)
+  const canEditNow =
+    capabilities.canEdit &&
+    reviewState !== 'in_review' &&
+    reviewState !== 'approved'
 
   const previewHtml = useMemo(() => {
     try {
@@ -191,7 +216,8 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
         )
       }
 
-      const article = data.article as Article
+      const article = (data.editorArticle ?? data.article) as ArticleEditorData
+      const rootArticle = data.article as ArticleEditorData
 
       setTitle(article.title ?? '')
       setSlug(article.slug ?? '')
@@ -207,10 +233,24 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
       setSeoDescription(article.seo?.description ?? '')
 
       setContent(article.content ?? EMPTY_CONTENT)
-      setStatus(article.status)
-      setAuthorName(article.author?.name ?? '')
-      setReviewComment(article.reviewComment ?? '')
-      setPublishedAt(article.publishedAt ?? null)
+      setStatus((rootArticle.status ?? 'draft') as ArticleStatus)
+      setReviewState(String(data.reviewState ?? rootArticle.status ?? 'draft'))
+
+      setAuthorName(rootArticle.author?.name ?? '')
+      setPublishedAt(rootArticle.publishedAt ?? null)
+
+      setUpdatedAt(
+        typeof rootArticle.updatedAt === 'string'
+          ? rootArticle.updatedAt
+          : null
+      )
+
+      setCapabilities({
+        isOwner: Boolean(data.capabilities?.isOwner),
+        isAuthor: Boolean(data.capabilities?.isAuthor),
+        canEdit: Boolean(data.capabilities?.canEdit),
+        canSubmit: Boolean(data.capabilities?.canSubmit)
+      })
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Erro ao carregar o artigo.'
@@ -266,7 +306,10 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
     }
   }
 
-  async function uploadCover(file: File): Promise<UploadedImage> {
+  async function uploadImage(
+    file: File,
+    endpoint: string
+  ): Promise<UploadedImage> {
     if (!file.type.startsWith('image/')) {
       throw new Error('Selecione um arquivo de imagem válido.')
     }
@@ -278,27 +321,46 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
     const formData = new FormData()
     formData.append('file', file)
 
-    setUploadingCover(true)
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData
+    })
 
-    try {
-      const response = await fetch('/api/admin/banners/upload', {
-        method: 'POST',
-        body: formData
-      })
+    const data = await response.json()
 
-      const data = await response.json()
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(data, 'Não foi possível enviar a imagem.')
+      )
+    }
 
-      if (!response.ok || !data.image?.url || !data.image?.fileId) {
-        throw new Error(
-          getErrorMessage(data, 'Não foi possível enviar a imagem.')
-        )
-      }
+    const image = data.image ?? data
 
-      return data.image as UploadedImage
-    } finally {
-      setUploadingCover(false)
+    if (!image.url || !image.fileId) {
+      throw new Error(
+        'O servidor não retornou a URL e o identificador da imagem.'
+      )
+    }
+
+    return {
+      url: image.url,
+      fileId: image.fileId,
+      alt: image.alt,
+      width: image.width,
+      height: image.height
     }
   }
+
+  /**
+   * Upload de imagem inserida no corpo do artigo.
+   * O ArticleEditor recebe esta função pela propriedade onUploadImage.
+   */
+  const handleBodyImageUpload = useCallback(
+    async (file: File): Promise<UploadedImage> => {
+      return uploadImage(file, '/api/admin/articles/images')
+    },
+    []
+  )
 
   async function handleCoverChange(
     event: React.ChangeEvent<HTMLInputElement>
@@ -309,9 +371,10 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
 
     setError('')
     setSuccess('')
+    setUploadingCover(true)
 
     try {
-      const image = await uploadCover(file)
+      const image = await uploadImage(file, '/api/admin/banners/upload')
 
       setCoverUrl(image.url)
       setCoverFileId(image.fileId)
@@ -325,25 +388,17 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
           : 'Não foi possível enviar a imagem.'
       )
     } finally {
+      setUploadingCover(false)
       event.target.value = ''
     }
   }
 
-  async function cleanupUnusedUpload(fileId: string) {
-    try {
-      await fetch('/api/admin/banners/upload', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ fileId })
-      })
-    } catch (err) {
-      console.error('Não foi possível limpar o upload temporário:', err)
-    }
-  }
-
   async function saveArticle(intent: 'save' | 'submit') {
+    if (!canEditNow) {
+      setError('Somente o autor pode editar o conteúdo deste artigo.')
+      return
+    }
+
     if (!title.trim()) {
       setError('Informe o título do artigo.')
       return
@@ -363,10 +418,10 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
     setError('')
     setSuccess('')
 
-    const payload = buildPayload()
-    const isNewArticle = !isEditing
-
     try {
+      const payload = buildPayload()
+      const isNewArticle = !isEditing
+
       const response = await fetch(
         isEditing ? `/api/admin/articles/${articleId}` : '/api/admin/articles',
         {
@@ -376,7 +431,12 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
           },
           body: JSON.stringify({
             ...payload,
-            ...(isEditing ? { intent: 'save' } : {})
+            ...(isEditing
+              ? {
+                  intent: 'save',
+                  ...(updatedAt ? { expectedUpdatedAt: updatedAt } : {})
+                }
+              : {})
           })
         }
       )
@@ -395,13 +455,19 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
         return
       }
 
+      if (typeof data.updatedAt === 'string') {
+        setUpdatedAt(data.updatedAt)
+      }
+
       if (intent === 'submit') {
         const submitResponse = await fetch(`/api/admin/articles/${articleId}`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ intent: 'submit' })
+          body: JSON.stringify({
+            intent: 'submit'
+          })
         })
 
         const submitData = await submitResponse.json()
@@ -415,65 +481,17 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
           )
         }
 
-        setStatus('in_review')
+        setReviewState('in_review')
         setSuccess('Artigo salvo e enviado para revisão.')
       } else {
-        setSuccess('Artigo salvo com sucesso.')
+        setSuccess('Alterações salvas com sucesso.')
       }
 
+      await loadArticle()
       router.refresh()
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Não foi possível salvar o artigo.'
-      )
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function runAction(intent: string) {
-    if (!articleId) return
-
-    setSaving(true)
-    setError('')
-    setSuccess('')
-
-    try {
-      const response = await fetch(`/api/admin/articles/${articleId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          intent,
-          comment: reviewComment
-        })
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(
-          getErrorMessage(data, 'Não foi possível executar a ação.')
-        )
-      }
-
-      setStatus(data.status)
-      setReviewComment('')
-      setSuccess('Ação realizada com sucesso.')
-
-      if (intent === 'publish') {
-        setPublishedAt(new Date().toISOString())
-      }
-
-      if (intent === 'unpublish') {
-        setPublishedAt(null)
-      }
-
-      router.refresh()
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Não foi possível executar a ação.'
       )
     } finally {
       setSaving(false)
@@ -494,6 +512,15 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
     )
   }
 
+  const statusLabel: Record<string, string> = {
+    draft: 'Rascunho',
+    in_review: 'Em revisão',
+    changes_requested: 'Ajustes solicitados',
+    approved: 'Aprovado',
+    published: 'Publicado',
+    archived: 'Arquivado'
+  }
+
   return (
     <>
       <main className="mx-auto w-full max-w-7xl space-y-7 pb-10">
@@ -508,18 +535,18 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
             </Link>
 
             <h1 className="text-3xl font-bold">
-              {isEditing ? 'Editar artigo' : 'Novo artigo'}
+              {isEditing ? 'Artigo' : 'Novo artigo'}
             </h1>
 
             <p className="mt-2 text-sm text-base-content/60">
-              Produza conteúdo para o portal de São Francisco do Conde.
+              Produção editorial do portal de São Francisco do Conde.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {isEditing && (
               <span className="badge badge-outline badge-lg">
-                {status.replace('_', ' ')}
+                {statusLabel[reviewState] ?? reviewState}
               </span>
             )}
 
@@ -548,10 +575,47 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
           </div>
         )}
 
-        {isEditing && authorName && (
-          <p className="text-sm text-base-content/55">
-            Artigo criado por <strong>{authorName}</strong>
-          </p>
+        {isEditing && (
+          <div className="rounded-xl border border-base-300 bg-base-200/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">
+                  Artigo de {authorName || 'autor não identificado'}
+                </p>
+
+                <p className="mt-1 text-xs text-base-content/60">
+                  {status === 'published'
+                    ? `Versão pública desde ${formatDate(publishedAt) || 'data não informada'}.`
+                    : 'Acompanhe abaixo a situação editorial deste conteúdo.'}
+                </p>
+              </div>
+
+              {canEditNow ? (
+                <span className="badge badge-success badge-outline">
+                  Edição liberada para o autor
+                </span>
+              ) : (
+                <span className="badge badge-neutral badge-outline">
+                  Modo de leitura
+                </span>
+              )}
+            </div>
+
+            {!capabilities.canEdit && (
+              <p className="mt-3 text-sm leading-6 text-base-content/65">
+                O conteúdo é editado pelo autor responsável. Você pode
+                acompanhar a revisão, registrar comentários, aprovar e
+                publicar conforme suas permissões.
+              </p>
+            )}
+
+            {capabilities.canEdit && !canEditNow && (
+              <p className="mt-3 text-sm leading-6 text-base-content/65">
+                O artigo está aguardando revisão ou já foi aprovado. A edição
+                ficará disponível novamente se forem solicitados ajustes.
+              </p>
+            )}
+          </div>
         )}
 
         <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -569,6 +633,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="input input-bordered w-full"
                   value={title}
                   onChange={event => setTitle(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="Ex.: A história e a memória de São Francisco do Conde"
                 />
               </div>
@@ -585,6 +650,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="input input-bordered w-full"
                   value={slug}
                   onChange={event => setSlug(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="historia-sao-francisco-do-conde"
                 />
 
@@ -603,6 +669,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="textarea textarea-bordered min-h-28 w-full"
                   value={excerpt}
                   onChange={event => setExcerpt(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="Escreva uma apresentação curta do artigo."
                 />
               </div>
@@ -618,6 +685,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                     className="input input-bordered w-full"
                     value={category}
                     onChange={event => setCategory(event.target.value)}
+                    disabled={!canEditNow || saving}
                     placeholder="História, Cultura, Turismo..."
                   />
                 </div>
@@ -632,6 +700,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                     className="input input-bordered w-full"
                     value={tagsInput}
                     onChange={event => setTagsInput(event.target.value)}
+                    disabled={!canEditNow || saving}
                     placeholder="Recôncavo, patrimônio, cultura"
                   />
                 </div>
@@ -642,11 +711,17 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
               <div>
                 <h2 className="text-xl font-bold">Conteúdo do artigo</h2>
                 <p className="mt-1 text-sm text-base-content/55">
-                  Organize o texto com títulos, subtítulos, citações, listas e links.
+                  Organize o texto com títulos, subtítulos, citações, listas e
+                  links.
                 </p>
               </div>
 
-              <ArticleEditor content={content} onChange={setContent} />
+              <ArticleEditor
+                content={content}
+                onChange={setContent}
+                onUploadImage={handleBodyImageUpload}
+                editable={canEditNow && !saving}
+              />
             </section>
           </div>
 
@@ -655,7 +730,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold">Imagem de capa</h2>
 
-                {coverUrl && (
+                {coverUrl && canEditNow && (
                   <button
                     type="button"
                     onClick={removeCover}
@@ -685,9 +760,6 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   <p className="mt-2 text-sm font-medium">
                     Nenhuma capa selecionada
                   </p>
-                  <p className="mt-1 text-xs text-base-content/50">
-                    Recomendado: imagem horizontal.
-                  </p>
                 </div>
               )}
 
@@ -697,21 +769,24 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                 accept="image/*"
                 className="hidden"
                 onChange={handleCoverChange}
+                disabled={!canEditNow}
               />
 
-              <button
-                type="button"
-                className="btn btn-outline w-full"
-                onClick={() => coverInputRef.current?.click()}
-                disabled={uploadingCover || saving}
-              >
-                {uploadingCover ? (
-                  <LoaderCircle size={17} className="animate-spin" />
-                ) : (
-                  <ImagePlus size={17} />
-                )}
-                {coverUrl ? 'Trocar imagem' : 'Enviar imagem'}
-              </button>
+              {canEditNow && (
+                <button
+                  type="button"
+                  className="btn btn-outline w-full"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={uploadingCover || saving}
+                >
+                  {uploadingCover ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <ImagePlus size={17} />
+                  )}
+                  {coverUrl ? 'Trocar imagem' : 'Enviar imagem'}
+                </button>
+              )}
 
               <div>
                 <label className="label" htmlFor="cover-alt">
@@ -723,6 +798,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="input input-bordered w-full"
                   value={coverAlt}
                   onChange={event => setCoverAlt(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="Descreva a imagem"
                 />
               </div>
@@ -741,6 +817,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="input input-bordered w-full"
                   value={seoTitle}
                   onChange={event => setSeoTitle(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="Título SEO"
                 />
               </div>
@@ -755,92 +832,43 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                   className="textarea textarea-bordered min-h-24 w-full"
                   value={seoDescription}
                   onChange={event => setSeoDescription(event.target.value)}
+                  disabled={!canEditNow || saving}
                   placeholder="Descrição para o Google"
                 />
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-5">
-              <h2 className="font-bold">Ações editoriais</h2>
+            {canEditNow && (
+              <section className="space-y-3 rounded-2xl border border-base-300 bg-base-100 p-5">
+                <h2 className="font-bold">Ações do autor</h2>
 
-              <button
-                type="button"
-                className="btn btn-primary w-full"
-                onClick={() => void saveArticle('save')}
-                disabled={saving || uploadingCover}
-              >
-                {saving ? (
-                  <LoaderCircle size={17} className="animate-spin" />
-                ) : (
-                  <Save size={17} />
-                )}
-                Salvar rascunho
-              </button>
-
-              {isEditing && ['draft', 'changes_requested'].includes(status) && (
                 <button
                   type="button"
-                  className="btn btn-outline w-full"
-                  onClick={() => void saveArticle('submit')}
+                  className="btn btn-primary w-full"
+                  onClick={() => void saveArticle('save')}
                   disabled={saving || uploadingCover}
                 >
-                  <Send size={17} />
-                  Enviar para revisão
+                  {saving ? (
+                    <LoaderCircle size={17} className="animate-spin" />
+                  ) : (
+                    <Save size={17} />
+                  )}
+                  Salvar alterações
                 </button>
-              )}
 
-              {isEditing && status === 'in_review' && (
-                <>
-                  <textarea
-                    className="textarea textarea-bordered w-full"
-                    value={reviewComment}
-                    onChange={event => setReviewComment(event.target.value)}
-                    placeholder="Comentário da avaliação ou ajustes necessários"
-                  />
-
+                {capabilities.canSubmit && (
                   <button
                     type="button"
-                    className="btn btn-outline btn-success w-full"
-                    onClick={() => void runAction('approve')}
-                    disabled={saving}
+                    className="btn btn-outline w-full"
+                    onClick={() => void saveArticle('submit')}
+                    disabled={saving || uploadingCover}
                   >
-                    <Check size={17} />
-                    Aprovar artigo
+                    <Send size={17} />
+                    Salvar e enviar para revisão
                   </button>
-
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-warning w-full"
-                    onClick={() => void runAction('request_changes')}
-                    disabled={saving || reviewComment.trim().length < 5}
-                  >
-                    Solicitar ajustes
-                  </button>
-                </>
-              )}
-
-              {isEditing && status === 'approved' && (
-                <button
-                  type="button"
-                  className="btn btn-success w-full"
-                  onClick={() => void runAction('publish')}
-                  disabled={saving}
-                >
-                  Publicar artigo
-                </button>
-              )}
-
-              {isEditing && status === 'published' && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-warning w-full"
-                  onClick={() => void runAction('unpublish')}
-                  disabled={saving}
-                >
-                  Retirar do ar
-                </button>
-              )}
-            </section>
+                )}
+              </section>
+            )}
           </aside>
         </div>
       </main>
@@ -854,9 +882,11 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
         >
           <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-4 py-3 sm:px-8">
             <div className="min-w-0">
-              <p className="text-sm font-bold">Pré-visualização do artigo</p>
+              <p className="text-sm font-bold">
+                Pré-visualização do artigo
+              </p>
               <p className="text-xs text-base-content/50">
-                Visualização das alterações atuais, inclusive as não salvas.
+                Visualização do conteúdo carregado no formulário.
               </p>
             </div>
 
@@ -934,25 +964,6 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
                       ))}
                   </div>
                 )}
-
-                <div className="mt-12 rounded-2xl bg-[#173F38] p-7 text-white sm:p-9">
-                  <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D8B879]">
-                    São Francisco do Conde
-                  </span>
-
-                  <h2 className="mt-3 font-serif text-2xl font-bold">
-                    Conheça outras histórias da nossa terra.
-                  </h2>
-
-                  <p className="mt-3 text-sm leading-7 text-white/70">
-                    Continue explorando a cultura, a memória e as riquezas do
-                    Recôncavo Baiano.
-                  </p>
-
-                  <span className="mt-6 inline-flex items-center gap-2 font-semibold text-[#D8B879]">
-                    Mais artigos
-                  </span>
-                </div>
               </div>
             </div>
           </div>
@@ -967,7 +978,7 @@ export default function ArticleForm({ articleId }: ArticleFormProps) {
               className="btn btn-primary ml-auto"
               onClick={() => setPreviewOpen(false)}
             >
-              Voltar ao editor
+              Voltar ao artigo
             </button>
           </footer>
         </div>

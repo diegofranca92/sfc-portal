@@ -69,11 +69,6 @@ function booleanValue(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null
 }
 
-/**
- * Gera um resumo administrativo pequeno para o histórico.
- * Não armazena descrição, texto completo, contatos, URLs de imagens
- * ou galerias inteiras.
- */
 export function buildContentAuditSnapshot(
   type: AuditContentType,
   value: unknown
@@ -117,18 +112,22 @@ export function buildContentAuditSnapshot(
   }
 
   if (type === 'article') {
+    const author = asRecord(data.author)
+
     snapshot.excerpt = textValue(data.excerpt)
-    snapshot.authorId = textValue(data.authorId)
-    snapshot.reviewStatus = textValue(data.reviewStatus)
+    snapshot.authorUid = textValue(author.uid)
+    snapshot.authorName = textValue(author.name)
+    snapshot.status = textValue(data.status)
+    snapshot.category = textValue(data.category)
+    snapshot.tagsCount = Array.isArray(data.tags) ? data.tags.length : 0
+    snapshot.hasCoverImage = Boolean(
+      asRecord(data.coverImage).url
+    )
   }
 
   return snapshot
 }
 
-/**
- * Snapshot de usuário sem armazenar dados de autenticação,
- * tokens, links de convite ou informações privadas.
- */
 export function buildUserAuditSnapshot(
   value: unknown
 ): Record<string, unknown> {
@@ -136,7 +135,8 @@ export function buildUserAuditSnapshot(
 
   const permissions = Array.isArray(data.permissions)
     ? data.permissions.filter(
-        (permission): permission is string => typeof permission === 'string'
+        (permission): permission is string =>
+          typeof permission === 'string'
       )
     : []
 
@@ -151,10 +151,6 @@ export function buildUserAuditSnapshot(
   }
 }
 
-/**
- * Identifica qual permissão é necessária para uma transição de status.
- * Retorna null quando não há mudança de status.
- */
 export function getContentStatusTransitionPermission(
   module: 'attractions' | 'events' | 'culturalGroups' | 'articles',
   previousStatus: unknown,
@@ -180,13 +176,6 @@ export function getContentStatusTransitionPermission(
   return null
 }
 
-/**
- * Registra a ação administrativa.
- *
- * Retorna false quando o registro de auditoria falha.
- * A falha é registrada no servidor e não altera o resultado
- * da operação principal que já foi persistida.
- */
 export async function writeAdminAuditLog(
   input: AdminAuditInput
 ): Promise<boolean> {

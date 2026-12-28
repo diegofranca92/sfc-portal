@@ -5,13 +5,38 @@ import {
   buildContentAuditSnapshot,
   writeAdminAuditLog
 } from '@/lib/audit/admin-audit'
-import { hasPermission } from '@/lib/auth/permissions'
+import {
+  hasPermission,
+  isOwnerUser
+} from '@/lib/auth/permissions'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 import type { ArticleStatus } from '@/types/article'
 import type { JSONContent } from '@tiptap/core'
 
 interface RouteContext {
   params: Promise<{ id: string }>
+}
+
+interface ArticlePayload {
+  title: string
+  slug: string
+  excerpt: string
+  content: JSONContent
+  coverImage: Record<string, unknown> | null
+  category: string
+  tags: string[]
+  seo: {
+    title: string
+    description: string
+  }
+}
+
+interface ReviewComment {
+  id: string
+  authorUid: string
+  authorName: string
+  body: string
+  createdAt: string
 }
 
 const COLLECTION = 'articles'
@@ -41,8 +66,161 @@ function isValidContent(value: unknown): value is JSONContent {
   return content.type === 'doc' && Array.isArray(content.content)
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value)
+  )
+}
+
+function getPayload(body: Record<string, unknown>): ArticlePayload | null {
+  const title = String(body.title ?? '').trim()
+  const excerpt = String(body.excerpt ?? '').trim()
+  const content = body.content
+
+  if (title.length < 5 || excerpt.length < 20) {
+    return null
+  }
+
+  if (!isValidContent(content)) {
+    return null
+  }
+
+  const slug = slugify(String(body.slug || title))
+
+  if (!slug) return null
+
+  const seo = isRecord(body.seo) ? body.seo : {}
+
+  return {
+    title,
+    slug,
+    excerpt,
+    content,
+    coverImage: isRecord(body.coverImage) ? body.coverImage : null,
+    category: String(body.category ?? '').trim(),
+    tags: Array.isArray(body.tags)
+      ? body.tags
+          .filter((tag): tag is string => typeof tag === 'string')
+          .map(tag => tag.trim())
+          .filter(Boolean)
+          .slice(0, 15)
+      : [],
+    seo: {
+      title: String(seo.title ?? title).trim(),
+      description: String(seo.description ?? excerpt).trim()
+    }
+  }
+}
+
+function getCapabilities(
+  admin: NonNullable<
+    Extract<
+      Awaited<ReturnType<typeof getApiAdminAccess>>,
+      { authorized: true }
+    >['admin']
+  >,
+  article: Record<string, any>
+) {
+  const owner = isOwnerUser(admin)
+  const isAuthor = article.author?.uid === admin.uid
+
+  const canReview =
+    owner ||
+    hasPermission(admin, 'blog.articles.approve') ||
+    hasPermission(admin, 'reviews.general.evaluate') ||
+    hasPermission(admin, 'reviews.general.approve')
+
+  const canPublish = hasPermission(admin, 'blog.articles.publish')
+  const canUnpublish = hasPermission(admin, 'blog.articles.unpublish')
+
+  return {
+    currentUid: admin.uid,
+    isOwner: owner,
+    isAuthor,
+
+    // O proprietário revisa e publica, mas não altera o texto de outro autor.
+    canEdit: isAuthor && hasPermission(admin, 'blog.articles.edit'),
+
+    canSubmit:
+      isAuthor && hasPermission(admin, 'blog.articles.submit'),
+
+    canReview,
+
+    canComment: canReview || isAuthor,
+
+    canPublish,
+    canUnpublish,
+
+    canDelete: hasPermission(admin, 'blog.articles.delete'),
+
+    canDeleteAnyComment: owner
+  }
+}
+
+function getReviewState(article: Record<string, any>) {
+  const isPublished = article.status === 'published'
+  const hasPendingRevision = Boolean(article.pendingRevision)
+
+  if (isPublished && hasPendingRevision) {
+    return String(article.revisionStatus ?? 'draft')
+  }
+
+  return String(article.status ?? 'draft')
+}
+
+function isReviewing(article: Record<string, any>) {
+  return getReviewState(article) === 'in_review'
+}
+
+function isValidComment(value: unknown): value is ReviewComment {
+  if (!isRecord(value)) return false
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.authorUid === 'string' &&
+    typeof value.authorName === 'string' &&
+    typeof value.body === 'string' &&
+    typeof value.createdAt === 'string'
+  )
+}
+
+async function checkSlugAvailability(slug: string, id: string) {
+  const duplicate = await adminDb
+    .collection(COLLECTION)
+    .where('slug', '==', slug)
+    .limit(2)
+    .get()
+
+  return !duplicate.docs.some(item => item.id !== id)
+}
+
+async function auditArticle(
+  admin: Parameters<typeof writeAdminAuditLog>[0]['actor'],
+  action: Parameters<typeof writeAdminAuditLog>[0]['action'],
+  id: string,
+  title: string,
+  description: string,
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  metadata?: Record<string, unknown>
+) {
+  return writeAdminAuditLog({
+    actor: admin,
+    action,
+    targetType: 'article',
+    targetId: id,
+    targetName: title,
+    description,
+    before: buildContentAuditSnapshot('article', before),
+    after: buildContentAuditSnapshot('article', after),
+    metadata
+  })
+}
+
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   context: RouteContext
 ) {
   const access = await getApiAdminAccess('blog.articles.view')
@@ -65,11 +243,38 @@ export async function GET(
       )
     }
 
+    const article = {
+      id: document.id,
+      ...document.data()
+    } as Record<string, any>
+
+    const capabilities = getCapabilities(access.admin, article)
+
+    // A tela de edição/revisão recebe a versão pendente quando ela existe.
+    // A versão pública continua sendo o documento principal.
+    const editorArticle =
+      article.status === 'published' && article.pendingRevision
+        ? {
+            ...article,
+            ...article.pendingRevision,
+            id: article.id,
+            status: article.status,
+            revisionStatus: article.revisionStatus,
+            publishedAt: article.publishedAt,
+            author: article.author,
+            pendingRevision: article.pendingRevision
+          }
+        : article
+
     return NextResponse.json({
-      article: {
-        id: document.id,
-        ...document.data()
-      }
+      article,
+      editorArticle,
+      capabilities,
+      reviewState: getReviewState(article),
+      reviewComments: Array.isArray(article.reviewComments)
+        ? article.reviewComments.filter(isValidComment)
+        : [],
+      assignedReviewer: article.assignedReviewer ?? null
     })
   } catch (error) {
     console.error('Erro ao buscar artigo:', error)
@@ -106,6 +311,13 @@ export async function PATCH(
     const { id } = await context.params
     const body = await request.json()
 
+    if (!isRecord(body)) {
+      return NextResponse.json(
+        { error: 'Dados inválidos.' },
+        { status: 400 }
+      )
+    }
+
     const reference = adminDb.collection(COLLECTION).doc(id)
     const document = await reference.get()
 
@@ -116,175 +328,376 @@ export async function PATCH(
       )
     }
 
-    const current = document.data()!
+    const current = document.data() as Record<string, any>
     const intent = String(body.intent ?? 'save')
     const now = new Date().toISOString()
 
+    const owner = isOwnerUser(admin)
     const isAuthor = current.author?.uid === admin.uid
-    const canEdit = hasPermission(admin, 'blog.articles.edit')
-    const canApprove = hasPermission(admin, 'blog.articles.approve')
+
+    const canReview =
+      owner ||
+      hasPermission(admin, 'blog.articles.approve') ||
+      hasPermission(admin, 'reviews.general.evaluate') ||
+      hasPermission(admin, 'reviews.general.approve')
+
     const canPublish = hasPermission(admin, 'blog.articles.publish')
     const canUnpublish = hasPermission(admin, 'blog.articles.unpublish')
 
-    if (intent === 'save') {
-      if (!canEdit && !isAuthor) {
-        return NextResponse.json(
-          { error: 'Você não pode editar este artigo.' },
-          { status: 403 }
-        )
-      }
+    const currentReviewState = getReviewState(current)
+    const isPublished = current.status === 'published'
+    const hasPendingRevision = Boolean(current.pendingRevision)
 
-      if (
-        current.status === 'published' &&
-        !canPublish
-      ) {
+    if (
+      typeof body.expectedUpdatedAt === 'string' &&
+      typeof current.updatedAt === 'string' &&
+      body.expectedUpdatedAt !== current.updatedAt
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Este artigo foi atualizado por outra pessoa. Atualize a página antes de salvar novamente.'
+        },
+        { status: 409 }
+      )
+    }
+
+    if (intent === 'save') {
+      if (!isAuthor || !hasPermission(admin, 'blog.articles.edit')) {
         return NextResponse.json(
           {
             error:
-              'Um artigo publicado só pode ser editado por quem possui permissão de publicação.'
+              'Somente o autor do artigo pode alterar o conteúdo. Você pode registrar observações na área de revisão.'
           },
           { status: 403 }
         )
       }
 
-      const title = String(body.title ?? '').trim()
-      const excerpt = String(body.excerpt ?? '').trim()
-      const content = body.content
-
-      if (title.length < 5 || excerpt.length < 20) {
+      if (
+        currentReviewState === 'in_review' ||
+        currentReviewState === 'approved'
+      ) {
         return NextResponse.json(
-          { error: 'Revise o título e o resumo do artigo.' },
+          {
+            error:
+              'O artigo está em revisão ou aprovado. Aguarde a conclusão desta etapa antes de editar.'
+          },
+          { status: 409 }
+        )
+      }
+
+      const payload = getPayload(body)
+
+      if (!payload) {
+        return NextResponse.json(
+          {
+            error:
+              'Revise o título, o resumo, o endereço e o conteúdo do artigo.'
+          },
           { status: 400 }
         )
       }
 
-      if (!isValidContent(content)) {
-        return NextResponse.json(
-          { error: 'O conteúdo do artigo é inválido.' },
-          { status: 400 }
-        )
-      }
+      const available = await checkSlugAvailability(payload.slug, id)
 
-      const slug = slugify(String(body.slug || title))
-
-      const duplicate = await adminDb
-        .collection(COLLECTION)
-        .where('slug', '==', slug)
-        .limit(2)
-        .get()
-
-      if (duplicate.docs.some(item => item.id !== id)) {
+      if (!available) {
         return NextResponse.json(
           { error: 'Esse endereço já está sendo utilizado.' },
           { status: 409 }
         )
       }
 
+      if (isPublished || hasPendingRevision) {
+        const updated = {
+          pendingRevision: {
+            ...payload,
+            updatedAt: now,
+            updatedBy: admin.uid
+          },
+          revisionStatus: 'draft',
+          revisionUpdatedAt: now,
+          revisionUpdatedBy: admin.uid,
+          updatedAt: now,
+          updatedBy: admin.uid
+        }
+
+        await reference.update(updated)
+
+        const auditOk = await auditArticle(
+          admin,
+          'article.updated',
+          id,
+          payload.title,
+          `Salvou uma nova versão do artigo publicado "${payload.title}".`,
+          current,
+          { ...current, ...updated }
+        )
+
+        return NextResponse.json({
+          success: true,
+          status: current.status,
+          reviewState: 'draft',
+          updatedAt: now,
+          auditWarning: !auditOk
+        })
+      }
+
       const updated = {
-        title,
-        slug,
-        excerpt,
-        content,
-        coverImage: body.coverImage ?? null,
-        category: String(body.category ?? '').trim(),
-        tags: Array.isArray(body.tags)
-          ? body.tags
-              .filter((tag: unknown) => typeof tag === 'string')
-              .map((tag: string) => tag.trim())
-              .filter(Boolean)
-              .slice(0, 15)
-          : [],
-        seo: {
-          title: String(body.seo?.title ?? title).trim(),
-          description: String(body.seo?.description ?? excerpt).trim()
-        },
+        ...payload,
         updatedAt: now,
         updatedBy: admin.uid
       }
 
       await reference.update(updated)
 
-      const auditOk = await writeAdminAuditLog({
-        actor: admin,
-        action: 'article.updated',
-        targetType: 'article',
-        targetId: id,
-        targetName: title,
-        description: `Atualizou o artigo "${title}".`,
-        before: buildContentAuditSnapshot('article', current),
-        after: buildContentAuditSnapshot('article', {
-          ...current,
-          ...updated
-        })
-      })
+      const auditOk = await auditArticle(
+        admin,
+        'article.updated',
+        id,
+        payload.title,
+        `Atualizou o artigo "${payload.title}".`,
+        current,
+        { ...current, ...updated }
+      )
 
       return NextResponse.json({
         success: true,
-        article: {
-          id,
-          ...current,
-          ...updated
-        },
+        status: current.status,
+        reviewState: current.status,
+        updatedAt: now,
         auditWarning: !auditOk
       })
     }
 
     if (intent === 'submit') {
-      if (!hasPermission(admin, 'blog.articles.submit')) {
+      if (!isAuthor || !hasPermission(admin, 'blog.articles.submit')) {
         return NextResponse.json(
-          { error: 'Você não pode enviar artigos para revisão.' },
+          { error: 'Somente o autor pode enviar o artigo para revisão.' },
           { status: 403 }
         )
       }
 
-      if (
-        !['draft', 'changes_requested'].includes(current.status)
-      ) {
+      if (currentReviewState === 'in_review') {
         return NextResponse.json(
-          { error: 'Este artigo não pode ser enviado para revisão.' },
+          { error: 'Este artigo já está aguardando revisão.' },
+          { status: 409 }
+        )
+      }
+
+      if (currentReviewState === 'approved') {
+        return NextResponse.json(
+          { error: 'Este artigo já foi aprovado.' },
+          { status: 409 }
+        )
+      }
+
+      if (isPublished && !current.pendingRevision) {
+        return NextResponse.json(
+          {
+            error:
+              'Salve as alterações da nova versão antes de enviá-la para revisão.'
+          },
+          { status: 409 }
+        )
+      }
+
+      const updated = isPublished
+        ? {
+            revisionStatus: 'in_review',
+            revisionSubmittedAt: now,
+            revisionSubmittedBy: admin.uid,
+            assignedReviewer: null,
+            updatedAt: now,
+            updatedBy: admin.uid
+          }
+        : {
+            status: 'in_review' as ArticleStatus,
+            submittedAt: now,
+            assignedReviewer: null,
+            updatedAt: now,
+            updatedBy: admin.uid
+          }
+
+      await reference.update(updated)
+
+      const auditOk = await auditArticle(
+        admin,
+        'article.submitted',
+        id,
+        current.title,
+        `Enviou o artigo "${current.title}" para revisão.`,
+        current,
+        { ...current, ...updated }
+      )
+
+      return NextResponse.json({
+        success: true,
+        status: isPublished ? current.status : 'in_review',
+        reviewState: 'in_review',
+        updatedAt: now,
+        auditWarning: !auditOk
+      })
+    }
+
+    if (intent === 'claim_review') {
+      if (!canReview) {
+        return NextResponse.json(
+          { error: 'Você não possui permissão para revisar artigos.' },
+          { status: 403 }
+        )
+      }
+
+      if (!isReviewing(current)) {
+        return NextResponse.json(
+          { error: 'Este artigo não está aguardando revisão.' },
           { status: 409 }
         )
       }
 
       const updated = {
-        status: 'in_review' as ArticleStatus,
-        submittedAt: now,
-        updatedAt: now,
-        updatedBy: admin.uid
+        assignedReviewer: {
+          uid: admin.uid,
+          name: admin.name,
+          assignedAt: now
+        },
+        updatedAt: now
       }
 
       await reference.update(updated)
 
-      const auditOk = await writeAdminAuditLog({
-        actor: admin,
-        action: 'article.submitted',
-        targetType: 'article',
-        targetId: id,
-        targetName: current.title,
-        description: `Enviou o artigo "${current.title}" para revisão.`,
-        before: buildContentAuditSnapshot('article', current),
-        after: buildContentAuditSnapshot('article', {
-          ...current,
-          ...updated
-        })
+      return NextResponse.json({
+        success: true,
+        assignedReviewer: updated.assignedReviewer,
+        reviewState: currentReviewState
       })
+    }
+
+    if (intent === 'comment') {
+      const canComment = canReview || isAuthor
+
+      if (!canComment) {
+        return NextResponse.json(
+          { error: 'Você não pode comentar neste artigo.' },
+          { status: 403 }
+        )
+      }
+
+      const commentText = String(body.comment ?? '').trim()
+
+      if (commentText.length < 2 || commentText.length > 3000) {
+        return NextResponse.json(
+          { error: 'O comentário deve ter entre 2 e 3.000 caracteres.' },
+          { status: 400 }
+        )
+      }
+
+      const comment: ReviewComment = {
+        id: crypto.randomUUID(),
+        authorUid: admin.uid,
+        authorName: admin.name,
+        body: commentText,
+        createdAt: now
+      }
+
+      const comments = Array.isArray(current.reviewComments)
+        ? current.reviewComments.filter(isValidComment)
+        : []
+
+      await reference.update({
+        reviewComments: [...comments, comment],
+        updatedAt: now
+      })
+
+      const auditOk = await auditArticle(
+        admin,
+        'article.updated',
+        id,
+        current.title,
+        `Adicionou um comentário ao artigo "${current.title}".`,
+        current,
+        {
+          ...current,
+          reviewComments: [...comments, comment]
+        },
+        { commentId: comment.id }
+      )
 
       return NextResponse.json({
         success: true,
-        status: updated.status,
+        comment,
+        auditWarning: !auditOk
+      })
+    }
+
+    if (intent === 'delete_comment') {
+      const commentId = String(body.commentId ?? '').trim()
+
+      const comments = Array.isArray(current.reviewComments)
+        ? current.reviewComments.filter(isValidComment)
+        : []
+
+      const target = comments.find(comment => comment.id === commentId)
+
+      if (!target) {
+        return NextResponse.json(
+          { error: 'Comentário não encontrado.' },
+          { status: 404 }
+        )
+      }
+
+      const canDelete =
+        owner ||
+        target.authorUid === admin.uid
+
+      if (!canDelete) {
+        return NextResponse.json(
+          {
+            error:
+              'Somente o proprietário ou quem escreveu o comentário pode removê-lo.'
+          },
+          { status: 403 }
+        )
+      }
+
+      const nextComments = comments.filter(
+        comment => comment.id !== commentId
+      )
+
+      await reference.update({
+        reviewComments: nextComments,
+        updatedAt: now
+      })
+
+      const auditOk = await auditArticle(
+        admin,
+        'article.updated',
+        id,
+        current.title,
+        `Removeu um comentário do artigo "${current.title}".`,
+        current,
+        {
+          ...current,
+          reviewComments: nextComments
+        },
+        { deletedCommentId: commentId }
+      )
+
+      return NextResponse.json({
+        success: true,
+        reviewComments: nextComments,
         auditWarning: !auditOk
       })
     }
 
     if (intent === 'request_changes' || intent === 'approve') {
-      if (!canApprove) {
+      if (!canReview) {
         return NextResponse.json(
           { error: 'Você não possui permissão para avaliar artigos.' },
           { status: 403 }
         )
       }
 
-      if (current.status !== 'in_review') {
+      if (!isReviewing(current)) {
         return NextResponse.json(
           { error: 'Este artigo não está aguardando revisão.' },
           { status: 409 }
@@ -303,52 +716,53 @@ export async function PATCH(
         )
       }
 
-      const nextStatus: ArticleStatus =
+      const decision =
         intent === 'approve' ? 'approved' : 'changes_requested'
 
-      const updated = {
-        status: nextStatus,
-        review: {
-          reviewerUid: admin.uid,
-          reviewerName: admin.name,
-          decision:
-            intent === 'approve'
-              ? 'approved'
-              : 'changes_requested',
-          comment,
-          reviewedAt: now
-        },
-        approvedAt: intent === 'approve' ? now : null,
-        updatedAt: now,
-        updatedBy: admin.uid
+      const review = {
+        reviewerUid: admin.uid,
+        reviewerName: admin.name,
+        decision,
+        comment,
+        reviewedAt: now
       }
+
+      const updated = isPublished && hasPendingRevision
+        ? {
+            revisionStatus: decision,
+            revisionReview: review,
+            revisionReviewedAt: now,
+            updatedAt: now,
+            updatedBy: admin.uid
+          }
+        : {
+            status: decision as ArticleStatus,
+            review,
+            approvedAt: decision === 'approved' ? now : null,
+            updatedAt: now,
+            updatedBy: admin.uid
+          }
 
       await reference.update(updated)
 
-      const auditOk = await writeAdminAuditLog({
-        actor: admin,
-        action:
-          intent === 'approve'
-            ? 'article.approved'
-            : 'article.rejected',
-        targetType: 'article',
-        targetId: id,
-        targetName: current.title,
-        description:
-          intent === 'approve'
-            ? `Aprovou o artigo "${current.title}".`
-            : `Solicitou ajustes no artigo "${current.title}".`,
-        before: buildContentAuditSnapshot('article', current),
-        after: buildContentAuditSnapshot('article', {
-          ...current,
-          ...updated
-        }),
-        metadata: { comment }
-      })
+      const auditOk = await auditArticle(
+        admin,
+        intent === 'approve' ? 'article.approved' : 'article.rejected',
+        id,
+        current.title,
+        intent === 'approve'
+          ? `Aprovou o artigo "${current.title}".`
+          : `Solicitou ajustes no artigo "${current.title}".`,
+        current,
+        { ...current, ...updated },
+        { comment }
+      )
 
       return NextResponse.json({
         success: true,
-        status: nextStatus,
+        status: isPublished ? current.status : decision,
+        reviewState: decision,
+        review,
         auditWarning: !auditOk
       })
     }
@@ -359,6 +773,53 @@ export async function PATCH(
           { error: 'Você não possui permissão para publicar artigos.' },
           { status: 403 }
         )
+      }
+
+      if (isPublished && hasPendingRevision) {
+        if (current.revisionStatus !== 'approved') {
+          return NextResponse.json(
+            {
+              error:
+                'A nova versão precisa ser aprovada antes de substituir a versão pública.'
+            },
+            { status: 409 }
+          )
+        }
+
+        const revision = current.pendingRevision
+
+        const updated = {
+          ...revision,
+          status: 'published' as ArticleStatus,
+          publishedAt: current.publishedAt ?? now,
+          publishedBy: admin.uid,
+          pendingRevision: null,
+          revisionStatus: null,
+          revisionPublishedAt: now,
+          revisionPublishedBy: admin.uid,
+          updatedAt: now,
+          updatedBy: admin.uid
+        }
+
+        await reference.update(updated)
+
+        const auditOk = await auditArticle(
+          admin,
+          'article.published',
+          id,
+          String(revision.title ?? current.title),
+          `Publicou a nova versão do artigo "${String(revision.title ?? current.title)}".`,
+          current,
+          { ...current, ...updated }
+        )
+
+        return NextResponse.json({
+          success: true,
+          status: 'published',
+          reviewState: 'published',
+          updatedAt: now,
+          auditWarning: !auditOk
+        })
       }
 
       if (current.status !== 'approved') {
@@ -378,23 +839,21 @@ export async function PATCH(
 
       await reference.update(updated)
 
-      const auditOk = await writeAdminAuditLog({
-        actor: admin,
-        action: 'article.published',
-        targetType: 'article',
-        targetId: id,
-        targetName: current.title,
-        description: `Publicou o artigo "${current.title}".`,
-        before: buildContentAuditSnapshot('article', current),
-        after: buildContentAuditSnapshot('article', {
-          ...current,
-          ...updated
-        })
-      })
+      const auditOk = await auditArticle(
+        admin,
+        'article.published',
+        id,
+        current.title,
+        `Publicou o artigo "${current.title}".`,
+        current,
+        { ...current, ...updated }
+      )
 
       return NextResponse.json({
         success: true,
-        status: updated.status,
+        status: 'published',
+        reviewState: 'published',
+        updatedAt: now,
         auditWarning: !auditOk
       })
     }
@@ -407,7 +866,7 @@ export async function PATCH(
         )
       }
 
-      if (current.status !== 'published') {
+      if (!isPublished) {
         return NextResponse.json(
           { error: 'Este artigo não está publicado.' },
           { status: 409 }
@@ -424,23 +883,21 @@ export async function PATCH(
 
       await reference.update(updated)
 
-      const auditOk = await writeAdminAuditLog({
-        actor: admin,
-        action: 'article.unpublished',
-        targetType: 'article',
-        targetId: id,
-        targetName: current.title,
-        description: `Retirou o artigo "${current.title}" do ar.`,
-        before: buildContentAuditSnapshot('article', current),
-        after: buildContentAuditSnapshot('article', {
-          ...current,
-          ...updated
-        })
-      })
+      const auditOk = await auditArticle(
+        admin,
+        'article.unpublished',
+        id,
+        current.title,
+        `Retirou o artigo "${current.title}" do ar.`,
+        current,
+        { ...current, ...updated }
+      )
 
       return NextResponse.json({
         success: true,
-        status: updated.status,
+        status: 'approved',
+        reviewState: 'approved',
+        updatedAt: now,
         auditWarning: !auditOk
       })
     }
@@ -491,7 +948,7 @@ export async function DELETE(
       )
     }
 
-    const article = document.data()!
+    const article = document.data() as Record<string, any>
 
     if (
       article.status === 'published' &&
