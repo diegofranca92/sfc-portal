@@ -22,6 +22,8 @@ import type { Article } from '@/types/article'
 
 import './article-content.css'
 
+export const instant = false
+
 interface PageProps {
   params: Promise<{ slug: string }>
 }

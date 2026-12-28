@@ -11,6 +11,8 @@ import {
 import { getPublishedArticles } from '@/lib/blog/public-articles'
 import type { Article } from '@/types/article'
 
+export const instant = false
+
 export const metadata: Metadata = {
   title: 'Histórias e cultura | São Francisco do Conde',
   description:
