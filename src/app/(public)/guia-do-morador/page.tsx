@@ -1,3 +1,4 @@
+
 'use client'
 
 import { useMemo, useState } from 'react'
@@ -5,1338 +6,1273 @@ import Link from 'next/link'
 import {
   ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
+  BriefcaseBusiness,
   BusFront,
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
-  CircleAlert,
+  ChevronRight,
   ExternalLink,
-  FileText,
+  GraduationCap,
   HeartPulse,
   Landmark,
   MapPin,
-  Menu,
   Newspaper,
-  Phone,
   Search,
   ShieldCheck,
-  Smartphone,
+  Siren,
   TrainFront,
   Users,
-  Waves,
-  Zap,
-  Droplets,
-  GraduationCap,
-  HandHeart,
-  Building2,
-  Scale,
-  Info,
-  Clock3,
-  Globe2,
-  MessageCircle,
+  Wallet,
   X
 } from 'lucide-react'
 
-import type { LucideIcon } from 'lucide-react'
-
-type CategoryId =
-  | 'todos'
+type GuideCategory =
+  | 'trabalho'
   | 'transporte'
-  | 'saude'
-  | 'assistencia'
-  | 'educacao'
   | 'servicos'
+  | 'educacao'
   | 'cidadania'
-  | 'seguranca'
+  | 'noticias'
 
-type InformationStatus = 'confirmed' | 'external' | 'pending'
-
-interface GuideItem {
+type GuideItem = {
   id: string
   title: string
   description: string
-  category: Exclude<CategoryId, 'todos'>
-  responsible: string
-  status: InformationStatus
-  href?: string
-  phone?: string
-  whatsapp?: string
-  address?: string
-  keywords?: string[]
-  featured?: boolean
-}
-
-interface QuickLink {
-  title: string
-  description: string
+  category: GuideCategory
+  keywords: string[]
   href: string
-  icon: LucideIcon
+  action: string
+  tag?: string
+  local?: boolean
   external?: boolean
 }
 
-interface NewsSource {
-  name: string
-  description: string
-  href: string
-  type: 'site' | 'instagram'
-}
-
-const OFFICIAL_LINKS: QuickLink[] = [
-  {
-    title: 'Prefeitura',
-    description: 'Serviços, notícias, programas e atendimentos municipais.',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    icon: Landmark,
-    external: true
-  },
-  {
-    title: 'Câmara Municipal',
-    description: 'Leis, sessões, transparência e participação cidadã.',
-    href: 'https://www.cmsfc.ba.gov.br/',
-    icon: Scale,
-    external: true
-  },
-  {
-    title: 'Saúde municipal',
-    description: 'Unidades de saúde, vacinação e informações da rede.',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    icon: HeartPulse,
-    external: true
-  },
-  {
-    title: 'Serviços e documentos',
-    description: 'Acesse serviços e orientações disponibilizados pelo município.',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    icon: FileText,
-    external: true
-  }
-]
-
-const CATEGORIES: {
-  id: CategoryId
+const categories: {
+  id: 'todos' | GuideCategory
   label: string
-  icon: LucideIcon
 }[] = [
-  { id: 'todos', label: 'Tudo', icon: Globe2 },
-  { id: 'transporte', label: 'Transporte', icon: BusFront },
-  { id: 'saude', label: 'Saúde', icon: HeartPulse },
-  { id: 'assistencia', label: 'Assistência social', icon: HandHeart },
-  { id: 'educacao', label: 'Educação', icon: GraduationCap },
-  { id: 'servicos', label: 'Serviços essenciais', icon: Zap },
-  { id: 'cidadania', label: 'Cidadania', icon: Landmark },
-  { id: 'seguranca', label: 'Segurança', icon: ShieldCheck }
+  { id: 'todos', label: 'Tudo' },
+  { id: 'trabalho', label: 'Emprego e renda' },
+  { id: 'transporte', label: 'Transporte' },
+  { id: 'servicos', label: 'Serviços úteis' },
+  { id: 'educacao', label: 'Cursos e formação' },
+  { id: 'cidadania', label: 'Cidadania' },
+  { id: 'noticias', label: 'Notícias' }
 ]
 
-const GUIDE_ITEMS: GuideItem[] = [
+const guideItems: GuideItem[] = [
   {
-    id: 'transporte-atlantico',
-    title: 'Ônibus municipais — Atlântico',
+    id: 'sinebahia-sfc',
+    title: 'SineBahia de São Francisco do Conde',
     description:
-      'A empresa informa que opera seis linhas urbanas em São Francisco do Conde. Consulte a operadora ou o sistema SIGA para verificar itinerários, horários e atualizações.',
-    category: 'transporte',
-    responsible: 'Atlântico Transportes',
-    status: 'external',
-    href: 'https://atlanticotransportes.com.br/operacoes/',
+      'Procure a unidade local para intermediação de mão de obra, seguro-desemprego e serviços relacionados à Carteira de Trabalho.',
+    category: 'trabalho',
     keywords: [
+      'emprego',
+      'vaga',
+      'trabalho',
+      'curriculo',
+      'carteira',
+      'desemprego',
+      'sine',
+      'sinebahia',
+      'praça da independência'
+    ],
+    href: 'https://www.ba.gov.br/trabalho/33/intermediacao-para-o-trabalho-unidades-do-sinebahia',
+    action: 'Consultar unidade e serviços',
+    tag: 'Atendimento em São Francisco do Conde',
+    local: true,
+    external: true
+  },
+  {
+    id: 'acelen',
+    title: 'Trabalhe na Acelen — Refinaria de Mataripe',
+    description:
+      'Consulte vagas, cadastre seu currículo e acompanhe oportunidades da empresa responsável pela Refinaria de Mataripe.',
+    category: 'trabalho',
+    keywords: [
+      'acelen',
+      'refinaria',
+      'mataripe',
+      'industria',
+      'industrial',
+      'petroleo',
+      'energia',
+      'emprego',
+      'vaga',
+      'curriculo'
+    ],
+    href: 'https://acelen.jobs.recrut.ai/',
+    action: 'Ver vagas e cadastrar currículo',
+    tag: 'Indústria na região',
+    local: true,
+    external: true
+  },
+  {
+    id: 'construcap-mataripe',
+    title: 'Construcap — Projeto Biorrefinaria',
+    description:
+      'Acompanhe oportunidades relacionadas às obras da Biorrefinaria em São Francisco do Conde. Confira os requisitos e a situação de cada processo antes de se candidatar.',
+    category: 'trabalho',
+    keywords: [
+      'construcap',
+      'biorrefinaria',
+      'mataripe',
+      'obra',
+      'construção',
+      'motorista',
+      'almoxarife',
+      'emprego',
+      'vaga',
+      'industrial'
+    ],
+    href: 'https://construcap.jobs.recrut.ai/',
+    action: 'Consultar oportunidades',
+    tag: 'Oportunidades locais',
+    local: true,
+    external: true
+  },
+  {
+    id: 'braskem',
+    title: 'Braskem — Carreiras em Camaçari',
+    description:
+      'Pesquise oportunidades na Braskem e filtre por Camaçari, município importante do polo industrial da região metropolitana.',
+    category: 'trabalho',
+    keywords: [
+      'braskem',
+      'camacari',
+      'polo industrial',
+      'indústria',
+      'tecnico',
+      'engenharia',
+      'emprego',
+      'vaga',
+      'carreira'
+    ],
+    href: 'https://epiw.fa.la1.oraclecloud.com/hcmUI/CandidateExperience/pt-BR/sites/CX_1001/jobs?location=CAMACARI%252C+BA%252C+Brasil&locationId=300000014753730&locationLevel=city&mode=location&radius=25&radiusUnit=KM',
+    action: 'Pesquisar vagas em Camaçari',
+    tag: 'Polo Industrial de Camaçari',
+    external: true
+  },
+  {
+    id: 'iel',
+    title: 'IEL Bahia — Estágio e oportunidades',
+    description:
+      'Cadastre seu perfil e consulte oportunidades de estágio, emprego, jovem aprendiz e seleção de talentos.',
+    category: 'trabalho',
+    keywords: [
+      'iel',
+      'estagio',
+      'estágio',
+      'jovem aprendiz',
+      'emprego',
+      'curriculo',
+      'trabalho',
+      'bahia'
+    ],
+    href: 'https://candidato.ielbahia.com.br/Login/',
+    action: 'Acessar portal do candidato',
+    external: true
+  },
+  {
+    id: 'ciee',
+    title: 'CIEE — Estágio e Jovem Aprendiz',
+    description:
+      'Consulte vagas de estágio e aprendizagem. A plataforma permite pesquisar por cidade, nível de ensino e tipo de oportunidade.',
+    category: 'trabalho',
+    keywords: [
+      'ciee',
+      'estagio',
+      'estágio',
+      'aprendiz',
+      'jovem aprendiz',
+      'primeiro emprego',
+      'estudante',
+      'salvador',
+      'bahia'
+    ],
+    href: 'https://portal.ciee.org.br/quero-uma-vaga/estagio/',
+    action: 'Buscar vagas',
+    external: true
+  },
+  {
+    id: 'senai-qualificacao',
+    title: 'SENAI Bahia — Cursos de qualificação',
+    description:
+      'Encontre cursos de formação profissional, incluindo opções gratuitas divulgadas por processos seletivos.',
+    category: 'educacao',
+    keywords: [
+      'senai',
+      'curso',
+      'cursos gratuitos',
+      'qualificação',
+      'qualificacao',
+      'profissionalizante',
+      'indústria',
+      'industrial',
+      'formação'
+    ],
+    href: 'https://www.senaibahia.com.br/para-voce/qualificacao/',
+    action: 'Consultar cursos',
+    tag: 'Formação profissional',
+    external: true
+  },
+  {
+    id: 'senai-on',
+    title: 'SENAI ON — Vagas na indústria',
+    description:
+      'Plataforma de carreira que conecta alunos e ex-alunos do SENAI Bahia a oportunidades de emprego e estágio em empresas industriais.',
+    category: 'educacao',
+    keywords: [
+      'senai on',
+      'emprego',
+      'estágio',
+      'estagio',
+      'indústria',
+      'industria',
+      'carreira',
+      'vagas',
+      'bahia'
+    ],
+    href: 'https://www.senaibahia.com.br/senaion/',
+    action: 'Conhecer a plataforma',
+    tag: 'Conexão com empresas industriais',
+    external: true
+  },
+  {
+    id: 'siga',
+    title: 'SIGA — Transporte municipal',
+    description:
+      'Consulte informações sobre linhas, horários, previsão de chegada e recursos de acompanhamento do transporte.',
+    category: 'transporte',
+    keywords: [
+      'siga',
+      'onibus',
       'ônibus',
-      'bairros',
-      'distritos',
-      'linha urbana',
-      'municipal',
-      'siga'
-    ],
-    featured: true
-  },
-  {
-    id: 'siga-transporte',
-    title: 'Consulta de ônibus — SIGA',
-    description:
-      'Plataforma de consulta de horários, rotas e previsão de chegada. Confira a disponibilidade das informações para sua linha.',
-    category: 'transporte',
-    responsible: 'SIGA Transporte',
-    status: 'external',
-    href: 'https://sigatransporte.com.br/',
-    phone: '(71) 99673-7934',
-    keywords: [
-      'aplicativo',
-      'cartão',
-      'passagem',
+      'transporte',
+      'horario',
       'horário',
-      'rota',
-      'ônibus'
+      'linha',
+      'cartao',
+      'cartão',
+      'rodoviária'
     ],
-    featured: true
+    href: 'https://sigatransporte.com.br/',
+    action: 'Acessar SIGA',
+    tag: 'Transporte em São Francisco do Conde',
+    local: true,
+    external: true
   },
   {
-    id: 'atlantico-atendimento',
-    title: 'Atendimento da Atlântico',
+    id: 'atlantico',
+    title: 'Atlântico Transportes — Operações',
     description:
-      'Canal da empresa para dúvidas sobre linhas municipais, operação, cartões e atendimento ao passageiro.',
+      'Consulte informações institucionais sobre a operação de transporte urbano em São Francisco do Conde.',
     category: 'transporte',
-    responsible: 'Atlântico Transportes',
-    status: 'external',
+    keywords: [
+      'atlantico',
+      'atlântico',
+      'ônibus',
+      'onibus',
+      'transporte urbano',
+      'linha urbana',
+      'horário'
+    ],
     href: 'https://atlanticotransportes.com.br/operacoes/',
-    phone: '(71) 99673-7934',
-    whatsapp: '5571996737934',
-    address: 'Guichê SIGA — Rodoviária, Rua José Joaquim Bulcão, nº 59.',
-    keywords: ['cartão', 'passagem', 'estudante', 'atendimento']
+    action: 'Consultar operações',
+    tag: 'Linhas urbanas',
+    local: true,
+    external: true
   },
   {
-    id: 'linha-801',
-    title: 'Linha 801 — São Francisco do Conde / Águas Claras',
+    id: 'avanco',
+    title: 'Avanço Transportes — Região Metropolitana',
     description:
-      'Linha metropolitana com percurso via Candeias. A operação foi transferida para a empresa Avanço. Consulte a operadora para confirmar horários e condições atuais.',
+      'Consulte informações da empresa sobre o transporte metropolitano e os destinos atendidos na região.',
     category: 'transporte',
-    responsible: 'Avanço',
-    status: 'external',
-    href: 'https://www.agerba.ba.gov.br/',
     keywords: [
+      'avanço',
+      'avanco',
+      'transporte metropolitano',
       'candeias',
-      'águas claras',
-      'terminal',
-      'metropolitano',
-      'salvador'
-    ]
+      'camacari',
+      'camaçari',
+      'ônibus',
+      'onibus',
+      'região metropolitana'
+    ],
+    href: 'https://avancotransportes.com.br/',
+    action: 'Acessar empresa',
+    external: true
   },
   {
-    id: 'linha-836',
-    title: 'Linha 836 — Camaçari / São Francisco do Conde',
+    id: 'prefeitura',
+    title: 'Prefeitura — Serviços e atendimentos',
     description:
-      'Serviço intermunicipal via BA-093. Consulte a operadora para informações atualizadas de horários, pontos e operação.',
-    category: 'transporte',
-    responsible: 'Avanço',
-    status: 'external',
-    href: 'https://www.agerba.ba.gov.br/',
-    keywords: ['camaçari', 'ba-093', 'intermunicipal']
-  },
-  {
-    id: 'transporte-universitario',
-    title: 'Transporte universitário',
-    description:
-      'Informações sobre transporte estudantil, rotas e comunicados devem ser confirmadas diretamente com a Prefeitura.',
-    category: 'transporte',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: ['universidade', 'faculdade', 'estudante', 'ônibus universitário']
-  },
-  {
-    id: 'samu',
-    title: 'SAMU — Atendimento de urgência',
-    description:
-      'Serviço de atendimento móvel de urgência. Em situações de urgência ou emergência médica, ligue 192.',
-    category: 'saude',
-    responsible: 'Serviço de Atendimento Móvel de Urgência',
-    status: 'confirmed',
-    phone: '192',
-    keywords: ['ambulância', 'emergência', 'urgência', 'socorro'],
-    featured: true
-  },
-  {
-    id: 'saude-prefeitura',
-    title: 'Rede municipal de saúde',
-    description:
-      'Consulte os canais oficiais para localizar unidades de saúde, obter orientações e verificar os serviços disponíveis.',
-    category: 'saude',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: [
-      'posto',
-      'hospital',
-      'upa',
-      'vacina',
-      'consulta',
-      'médico',
-      'unidade de saúde'
-    ]
-  },
-  {
-    id: 'programas-sociais',
-    title: 'Programas sociais',
-    description:
-      'Consulte informações oficiais sobre Bolsa Família, Pão na Mesa, Bolsa Aluguel e outros programas municipais.',
-    category: 'assistencia',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: [
-      'benefício',
-      'bolsa família',
-      'pão na mesa',
-      'aluguel',
-      'cadastro',
-      'assistência'
-    ]
-  },
-  {
-    id: 'educacao',
-    title: 'Educação e matrícula',
-    description:
-      'Acesse os canais municipais para consultar matrícula, calendário escolar, unidades e orientações da rede de ensino.',
-    category: 'educacao',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: ['escola', 'matrícula', 'creche', 'aluno', 'ensino']
-  },
-  {
-    id: 'bolsa-universitaria',
-    title: 'Bolsa Universitária',
-    description:
-      'Consulte os comunicados oficiais sobre inscrições, documentação, critérios e acompanhamento do programa.',
-    category: 'educacao',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: ['universidade', 'faculdade', 'bolsa', 'estudante']
-  },
-  {
-    id: 'coelba',
-    title: 'Falta de energia — Neoenergia Coelba',
-    description:
-      'Consulte os canais oficiais para informar falta de energia, solicitar atendimento e acompanhar ocorrências.',
+      'Acesse os canais municipais para localizar serviços, programas sociais, saúde, educação, tributos e informações administrativas.',
     category: 'servicos',
-    responsible: 'Neoenergia Coelba',
-    status: 'external',
-    href: 'https://www.neoenergia.com/web/bahia',
-    phone: '116',
-    whatsapp: '557133706350',
-    keywords: ['luz', 'energia', 'poste', 'apagão', 'conta de luz'],
-    featured: true
+    keywords: [
+      'prefeitura',
+      'serviço',
+      'servicos',
+      'saúde',
+      'saude',
+      'educação',
+      'educacao',
+      'programa social',
+      'bolsa família',
+      'tributos',
+      'matrícula'
+    ],
+    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
+    action: 'Acessar portal municipal',
+    external: true
   },
   {
     id: 'embasa',
-    title: 'Água e abastecimento — Embasa',
+    title: 'Embasa — Água e esgotamento sanitário',
     description:
-      'Acesse os canais da Embasa para consultar abastecimento, informar vazamentos e solicitar atendimento.',
+      'Acesse os canais da empresa para informações sobre abastecimento, falta de água, serviços e atendimento.',
     category: 'servicos',
-    responsible: 'Embasa',
-    status: 'external',
+    keywords: [
+      'embasa',
+      'água',
+      'agua',
+      'falta de água',
+      'abastecimento',
+      'esgoto',
+      'conta',
+      'vazamento'
+    ],
     href: 'https://www.embasa.ba.gov.br/',
-    keywords: ['água', 'vazamento', 'esgoto', 'conta', 'abastecimento'],
-    featured: true
+    action: 'Acessar Embasa',
+    external: true
   },
   {
-    id: 'prefeitura-servicos',
-    title: 'Serviços da Prefeitura',
+    id: 'coelba',
+    title: 'Neoenergia Coelba — Energia elétrica',
     description:
-      'Portal municipal com informações sobre serviços, programas, atendimentos, documentos e comunicados.',
-    category: 'cidadania',
-    responsible: 'Prefeitura de São Francisco do Conde',
-    status: 'external',
-    href: 'https://novo.saofranciscodoconde.ba.gov.br/',
-    keywords: ['protocolo', 'documento', 'serviço', 'secretaria']
+      'Para informar falta de energia e consultar serviços da distribuidora, utilize os canais oficiais de atendimento.',
+    category: 'servicos',
+    keywords: [
+      'coelba',
+      'neoenergia',
+      'energia',
+      'luz',
+      'falta de energia',
+      'conta de luz',
+      'poste',
+      'eletricidade'
+    ],
+    href: 'https://www.neoenergia.com/web/bahia',
+    action: 'Acessar canais da Coelba',
+    external: true
   },
   {
-    id: 'camara-ouvidoria',
-    title: 'Ouvidoria da Câmara Municipal',
+    id: 'camara',
+    title: 'Câmara Municipal — Ouvidoria e serviços',
     description:
-      'Canal institucional para manifestações, solicitações e participação do cidadão junto ao Poder Legislativo.',
+      'Consulte a Ouvidoria, o e-SIC, a Carta de Serviços, leis municipais, pautas e informações do Legislativo.',
     category: 'cidadania',
-    responsible: 'Câmara Municipal de São Francisco do Conde',
-    status: 'external',
+    keywords: [
+      'câmara',
+      'camara',
+      'vereador',
+      'ouvidoria',
+      'e-sic',
+      'lei',
+      'legislação',
+      'transparência',
+      'transparencia'
+    ],
     href: 'https://www.cmsfc.ba.gov.br/',
-    phone: '(71) 3651-1404',
-    address: 'Rua Barão do Rio Branco, nº 18.',
-    keywords: ['reclamação', 'denúncia', 'ouvidoria', 'vereador']
+    action: 'Acessar Câmara Municipal',
+    external: true
   },
   {
-    id: 'camara-esic',
-    title: 'Acesso à informação — Câmara',
+    id: 'sfc-reporter',
+    title: 'SFC Repórter — Notícias locais',
     description:
-      'Consulte os canais de transparência, e-SIC, legislação, sessões e documentos do Legislativo municipal.',
-    category: 'cidadania',
-    responsible: 'Câmara Municipal de São Francisco do Conde',
-    status: 'external',
-    href: 'https://www.cmsfc.ba.gov.br/',
-    keywords: ['esic', 'transparência', 'lei', 'diário oficial', 'sessão']
-  },
-  {
-    id: 'policia-civil',
-    title: '21ª Delegacia Territorial',
-    description:
-      'Unidade da Polícia Civil em São Francisco do Conde. Para emergências em andamento, utilize os canais de emergência adequados.',
-    category: 'seguranca',
-    responsible: 'Polícia Civil da Bahia',
-    status: 'confirmed',
-    phone: '(71) 3651-2081',
-    address: 'São Francisco do Conde — Bahia.',
-    href: 'https://www.ba.gov.br/policiacivil/',
-    keywords: ['delegacia', 'boletim', 'ocorrência', 'polícia']
-  }
-]
-
-const NEWS_SOURCES: NewsSource[] = [
-  {
-    name: 'SFC Repórter',
-    description: 'Cobertura e informações locais nas redes sociais.',
+      'Acompanhe publicações e informações jornalísticas relacionadas a São Francisco do Conde.',
+    category: 'noticias',
+    keywords: [
+      'notícia',
+      'noticias',
+      'notícias',
+      'jornalismo',
+      'sfc reporter',
+      'sfc repórter',
+      'cidade',
+      'acontecimentos'
+    ],
     href: 'https://www.instagram.com/sfcreporterbahia/',
-    type: 'instagram'
-  },
-  {
-    name: 'Cajaíba Notícias',
-    description: 'Notícias e acontecimentos da região.',
-    href: 'https://cajaibanoticias.com.br/',
-    type: 'site'
-  },
-  {
-    name: 'Jornal Candeias',
-    description: 'Cobertura regional com notícias de São Francisco do Conde.',
-    href: 'https://jornalcandeias.com.br/',
-    type: 'site'
-  },
-  {
-    name: 'RCNews',
-    description: 'Notícias da região metropolitana e do Recôncavo.',
-    href: 'https://rcnews.com.br/',
-    type: 'site'
-  },
-  {
-    name: 'A Tarde',
-    description: 'Jornalismo estadual e cobertura da Bahia.',
-    href: 'https://atarde.com.br/',
-    type: 'site'
+    action: 'Acompanhar publicações',
+    external: true
   }
 ]
 
-const STATUS_LABELS: Record<InformationStatus, string> = {
-  confirmed: 'Informação confirmada',
-  external: 'Consulte o responsável',
-  pending: 'Informação em atualização'
+const categoryLabels: Record<GuideCategory, string> = {
+  trabalho: 'Emprego e renda',
+  transporte: 'Transporte',
+  servicos: 'Serviços úteis',
+  educacao: 'Cursos e formação',
+  cidadania: 'Cidadania',
+  noticias: 'Notícias'
 }
 
-const STATUS_STYLES: Record<InformationStatus, string> = {
-  confirmed: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-  external: 'bg-blue-50 text-blue-800 ring-blue-200',
-  pending: 'bg-amber-50 text-amber-800 ring-amber-200'
-}
+const quickAccess = [
+  {
+    title: 'Procurar emprego',
+    description: 'SineBahia, indústria e oportunidades',
+    icon: BriefcaseBusiness,
+    href: '#trabalho'
+  },
+  {
+    title: 'Ver transporte',
+    description: 'Ônibus, linhas e informações',
+    icon: BusFront,
+    href: '#transporte'
+  },
+  {
+    title: 'Serviços essenciais',
+    description: 'Água, energia e Prefeitura',
+    icon: Wallet,
+    href: '#servicos'
+  },
+  {
+    title: 'Cursos e formação',
+    description: 'Qualificação e aprendizagem',
+    icon: GraduationCap,
+    href: '#educacao'
+  }
+]
 
 function normalizeText(value: string) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .trim()
-}
-
-function getPhoneHref(phone: string) {
-  return `tel:${phone.replace(/[^\d+]/g, '')}`
-}
-
-function getCategoryLabel(category: CategoryId) {
-  return CATEGORIES.find(item => item.id === category)?.label ?? 'Serviço'
 }
 
 function GuideCard({ item }: { item: GuideItem }) {
-  const category = CATEGORIES.find(
-    categoryItem => categoryItem.id === item.category
-  )
-
-  const Icon = category?.icon ?? Info
-
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-[#e8e3d9] bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-[#c9b98f] hover:shadow-[0_16px_40px_rgba(30,48,39,0.08)] sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#edf2ed] text-[#173f38]">
-          <Icon size={21} strokeWidth={1.8} />
-        </div>
-
-        <span
-          className={`inline-flex max-w-[180px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold leading-tight ring-1 ${STATUS_STYLES[item.status]}`}
-        >
-          {item.status === 'confirmed' ? (
-            <CheckCircle2 size={12} />
-          ) : item.status === 'external' ? (
-            <ExternalLink size={12} />
-          ) : (
-            <Clock3 size={12} />
-          )}
-          {STATUS_LABELS[item.status]}
+    <article className="group flex h-full flex-col rounded-2xl border border-[#e5dccb] bg-white p-5 transition duration-200 hover:-translate-y-1 hover:border-[#c49a50] hover:shadow-lg hover:shadow-[#173f38]/5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-[#f3ede1] px-3 py-1 text-xs font-semibold text-[#53645b]">
+          {categoryLabels[item.category]}
         </span>
-      </div>
 
-      <div className="mt-5 flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#9b8558]">
-          {getCategoryLabel(item.category)}
-        </p>
-
-        <h3 className="mt-2 text-lg font-bold leading-snug text-[#23332b]">
-          {item.title}
-        </h3>
-
-        <p className="mt-2 text-sm leading-6 text-[#69736c]">
-          {item.description}
-        </p>
-      </div>
-
-      <div className="mt-5 border-t border-[#eeeae2] pt-4">
-        <p className="text-xs text-[#818981]">
-          Responsável: <span className="font-semibold text-[#46554b]">{item.responsible}</span>
-        </p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {item.phone && (
-            <a
-              href={getPhoneHref(item.phone)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#f2f4f0] px-3 text-xs font-bold text-[#173f38] transition hover:bg-[#e5ece5]"
-            >
-              <Phone size={14} />
-              {item.phone}
-            </a>
-          )}
-
-          {item.whatsapp && (
-            <a
-              href={`https://wa.me/${item.whatsapp}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#eaf4ec] px-3 text-xs font-bold text-[#22613c] transition hover:bg-[#dceee0]"
-            >
-              <MessageCircle size={14} />
-              WhatsApp
-            </a>
-          )}
-
-          {item.href && (
-            <a
-              href={item.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-auto inline-flex min-h-10 items-center gap-2 text-xs font-bold text-[#173f38] transition hover:text-[#a17b35]"
-            >
-              Acessar canal
-              <ArrowUpRight
-                size={15}
-                className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
-            </a>
-          )}
-        </div>
-
-        {item.address && (
-          <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#778078]">
-            <MapPin size={14} className="mt-0.5 shrink-0" />
-            {item.address}
-          </p>
+        {item.local && (
+          <span className="rounded-full bg-[#e9f1ec] px-3 py-1 text-xs font-semibold text-[#173f38]">
+            São Francisco do Conde
+          </span>
         )}
       </div>
+
+      <h3 className="text-lg font-bold leading-snug text-[#292a26]">
+        {item.title}
+      </h3>
+
+      <p className="mt-3 flex-1 text-sm leading-6 text-[#66675f]">
+        {item.description}
+      </p>
+
+      {item.tag && (
+        <p className="mt-4 flex items-center gap-2 text-xs font-medium text-[#8b7041]">
+          <CheckCircle2 size={14} />
+          {item.tag}
+        </p>
+      )}
+
+      <a
+        href={item.href}
+        target={item.external ? '_blank' : undefined}
+        rel={item.external ? 'noopener noreferrer' : undefined}
+        className="mt-5 inline-flex min-h-11 items-center justify-between gap-3 border-t border-[#eee8dc] pt-4 text-sm font-bold text-[#173f38] transition hover:text-[#a77d37]"
+      >
+        <span>{item.action}</span>
+        {item.external ? (
+          <ExternalLink size={16} />
+        ) : (
+          <ArrowRight size={16} />
+        )}
+      </a>
     </article>
-  )
-}
-
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-  action
-}: {
-  eyebrow: string
-  title: string
-  description?: string
-  action?: React.ReactNode
-}) {
-  return (
-    <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a4864e]">
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 font-serif text-2xl font-bold tracking-tight text-[#20342b] sm:text-3xl">
-          {title}
-        </h2>
-        {description && (
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#758078]">
-            {description}
-          </p>
-        )}
-      </div>
-
-      {action}
-    </div>
   )
 }
 
 export default function GuiaDoMoradorPage() {
   const [search, setSearch] = useState('')
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('todos')
-  const [showAll, setShowAll] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeCategory, setActiveCategory] =
+    useState<(typeof categories)[number]['id']>('todos')
 
   const filteredItems = useMemo(() => {
-    const query = normalizeText(search)
+    const normalizedSearch = normalizeText(search.trim())
 
-    return GUIDE_ITEMS.filter(item => {
+    return guideItems.filter((item) => {
       const matchesCategory =
         activeCategory === 'todos' || item.category === activeCategory
 
-      const searchableText = normalizeText(
+      const searchableContent = normalizeText(
         [
           item.title,
           item.description,
-          item.responsible,
-          item.address ?? '',
-          ...(item.keywords ?? [])
+          item.category,
+          ...item.keywords
         ].join(' ')
       )
 
-      const matchesSearch = !query || searchableText.includes(query)
+      const matchesSearch =
+        !normalizedSearch || searchableContent.includes(normalizedSearch)
 
       return matchesCategory && matchesSearch
     })
-  }, [activeCategory, search])
+  }, [search, activeCategory])
 
-  const displayedItems = showAll
-    ? filteredItems
-    : filteredItems.slice(0, 6)
+  const groupedItems = useMemo(() => {
+    const groups: {
+      id: GuideCategory
+      title: string
+      description: string
+    }[] = [
+      {
+        id: 'trabalho',
+        title: 'Trabalho e oportunidades',
+        description:
+          'Canais para procurar emprego, cadastrar currículo e acompanhar processos seletivos.'
+      },
+      {
+        id: 'transporte',
+        title: 'Transporte e mobilidade',
+        description:
+          'Informações para se deslocar dentro da cidade e pela região metropolitana.'
+      },
+      {
+        id: 'servicos',
+        title: 'Serviços do dia a dia',
+        description:
+          'Canais para resolver questões de água, energia e serviços municipais.'
+      },
+      {
+        id: 'educacao',
+        title: 'Cursos e formação profissional',
+        description:
+          'Qualificação, aprendizagem e caminhos para entrar ou crescer no mercado de trabalho.'
+      },
+      {
+        id: 'cidadania',
+        title: 'Cidadania e participação',
+        description:
+          'Canais para acompanhar o Legislativo e exercer seus direitos como cidadão.'
+      },
+      {
+        id: 'noticias',
+        title: 'Notícias da cidade',
+        description:
+          'Fontes externas para acompanhar acontecimentos e informações locais.'
+      }
+    ]
 
-  const featuredItems = GUIDE_ITEMS.filter(item => item.featured)
+    return groups
+      .map((group) => ({
+        ...group,
+        items: filteredItems.filter((item) => item.category === group.id)
+      }))
+      .filter((group) => group.items.length > 0)
+  }, [filteredItems])
 
-  function handleCategoryChange(category: CategoryId) {
-    setActiveCategory(category)
-    setShowAll(false)
-  }
-
-  function handleSearch(value: string) {
-    setSearch(value)
-    setShowAll(false)
-    if (value.trim()) {
-      setActiveCategory('todos')
-    }
+  const clearFilters = () => {
+    setSearch('')
+    setActiveCategory('todos')
   }
 
   return (
-    <main className="min-h-screen bg-[#f8f7f2] text-[#29352d]">
-      {/* Navegação interna do Guia */}
-      <div className="border-b border-[#e9e4d9] bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-xs font-semibold text-[#637067] transition hover:text-[#173f38]"
-          >
-            <ArrowDownRight size={15} className="rotate-45" />
-            Voltar ao portal SFC
-          </Link>
+    <main className="min-h-screen bg-[#f9f6f0]">
+      <section className="relative overflow-hidden bg-[#102e29] text-white">
+        <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -right-8 -top-16 h-64 w-64 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -bottom-40 -left-20 h-80 w-80 rounded-full bg-[#c49a50]/10 blur-3xl" />
 
-          <div className="hidden items-center gap-6 md:flex">
-            <a
-              href="#servicos"
-              className="text-xs font-semibold text-[#68736b] transition hover:text-[#173f38]"
-            >
-              Serviços
-            </a>
-            <a
-              href="#transporte"
-              className="text-xs font-semibold text-[#68736b] transition hover:text-[#173f38]"
-            >
-              Transportes
-            </a>
-            <a
-              href="#telefones"
-              className="text-xs font-semibold text-[#68736b] transition hover:text-[#173f38]"
-            >
-              Telefones úteis
-            </a>
-            <a
-              href="#noticias"
-              className="text-xs font-semibold text-[#68736b] transition hover:text-[#173f38]"
-            >
-              Notícias
-            </a>
-          </div>
-
-          <button
-            type="button"
-            aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen(value => !value)}
-            className="flex size-9 items-center justify-center rounded-lg border border-[#e8e5dc] text-[#173f38] md:hidden"
-          >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-        </div>
-
-        {mobileMenuOpen && (
-          <nav className="border-t border-[#eeeae2] bg-white px-4 py-3 md:hidden">
-            {[
-              ['Serviços', '#servicos'],
-              ['Transportes', '#transporte'],
-              ['Telefones úteis', '#telefones'],
-              ['Notícias', '#noticias']
-            ].map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block border-b border-[#f0ede7] py-3 text-sm font-semibold text-[#46554b] last:border-0"
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        )}
-      </div>
-
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#173f38]">
-        <div className="pointer-events-none absolute -right-24 -top-32 size-[430px] rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -right-5 -top-12 size-[280px] rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -bottom-44 left-[35%] size-[360px] rounded-full border border-white/[0.07]" />
-
-        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:px-8 lg:pb-20 lg:pt-20">
+        <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-10">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#d8b879]/30 bg-white/[0.07] px-3 py-1.5">
-              <span className="size-1.5 rounded-full bg-[#d8b879]" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e4c98e]">
-                Informação útil para o dia a dia
-              </span>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#e5c98f]">
+              <MapPin size={14} />
+              São Francisco do Conde · Bahia
             </div>
 
-            <h1 className="mt-6 font-serif text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Guia do
-              <br />
-              <span className="text-[#d8b879]">Morador.</span>
+            <h1 className="max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              O que você precisa
+              <span className="block text-[#d8b879]">
+                encontrar na cidade?
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
-              Serviços, transportes, contatos e informações importantes de
-              São Francisco do Conde reunidos em um só lugar.
+            <p className="mt-6 max-w-2xl text-base leading-7 text-white/75 sm:text-lg">
+              Um guia para facilitar o dia a dia de quem mora em São Francisco
+              do Conde. Encontre oportunidades de trabalho, transporte,
+              serviços, cursos e informações úteis em um só lugar.
             </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a
-                href="#servicos"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#d8b879] px-5 text-sm font-bold text-[#25372d] transition hover:bg-[#e5ca91]"
-              >
-                Encontrar um serviço
-                <ArrowRight size={17} />
-              </a>
-
-              <a
-                href="#telefones"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                <Phone size={16} />
-                Telefones úteis
-              </a>
-            </div>
           </div>
 
-          {/* Busca */}
-          <div className="mt-10 max-w-3xl rounded-2xl bg-white p-2 shadow-[0_20px_60px_rgba(0,0,0,0.18)] sm:mt-12">
-            <div className="flex min-h-14 items-center gap-3 px-3">
-              <Search size={21} className="shrink-0 text-[#8b948c]" />
+          <div className="mt-9 max-w-3xl">
+            <label
+              htmlFor="guide-search"
+              className="mb-2 block text-sm font-semibold text-white/85"
+            >
+              O que você está procurando?
+            </label>
+
+            <div className="flex min-h-16 items-center gap-3 rounded-2xl bg-white p-2 pl-4 shadow-2xl shadow-black/15">
+              <Search className="shrink-0 text-[#173f38]" size={22} />
 
               <input
+                id="guide-search"
                 type="search"
                 value={search}
-                onChange={event => handleSearch(event.target.value)}
-                placeholder="O que você precisa encontrar?"
-                aria-label="Buscar serviços, transportes e contatos"
-                className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#27372e] outline-none placeholder:text-[#9ba29b] focus:outline-none focus:ring-0"
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Ex.: emprego, ônibus, curso, água, estágio..."
+                className="min-w-0 flex-1 bg-transparent py-3 text-sm text-[#292a26] outline-none placeholder:text-[#99978f] sm:text-base"
               />
 
               {search && (
                 <button
                   type="button"
-                  onClick={() => handleSearch('')}
+                  onClick={() => setSearch('')}
                   aria-label="Limpar busca"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[#68736b] hover:bg-[#f0f2ed]"
+                  className="rounded-xl p-2 text-[#66675f] hover:bg-[#f3ede1]"
                 >
-                  <X size={17} />
+                  <X size={18} />
                 </button>
               )}
 
-              <span className="hidden rounded-lg bg-[#f1f3ef] px-3 py-2 text-[10px] font-semibold text-[#657168] sm:inline-flex">
-                BUSCA RÁPIDA
-              </span>
-            </div>
-          </div>
-
-          <p className="mt-4 text-xs text-white/50">
-            Encontre informações por nome, assunto, serviço ou órgão responsável.
-          </p>
-        </div>
-      </section>
-
-      {/* Aviso de independência */}
-      <section className="border-b border-[#e9e4d9] bg-[#f0eee6]">
-        <div className="mx-auto flex max-w-7xl items-start gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <Info size={18} className="mt-0.5 shrink-0 text-[#8b7549]" />
-          <p className="text-xs leading-5 text-[#686d63] sm:text-sm">
-            <strong className="text-[#39483e]">Sobre este Guia:</strong>{' '}
-            uma iniciativa independente do portal SFC — A Joia do Recôncavo.
-            Não somos um canal oficial da Prefeitura, da Câmara ou dos órgãos
-            citados. Cada serviço é identificado com seu responsável e sua
-            fonte de consulta.
-          </p>
-        </div>
-      </section>
-
-      {/* Acessos rápidos */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <SectionHeading
-          eyebrow="Comece por aqui"
-          title="Acessos importantes"
-          description="Atalhos para os principais canais e serviços da cidade."
-        />
-
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {OFFICIAL_LINKS.map(item => {
-            const Icon = item.icon
-
-            return (
-              <a
-                key={item.title}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex min-h-[155px] flex-col rounded-2xl border border-[#e8e3d9] bg-white p-4 transition hover:-translate-y-1 hover:border-[#c9b98f] hover:shadow-lg sm:min-h-[175px] sm:p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex size-10 items-center justify-center rounded-xl bg-[#edf2ed] text-[#173f38]">
-                    <Icon size={20} />
-                  </div>
-                  <ArrowUpRight
-                    size={17}
-                    className="text-[#a0a79f] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#173f38]"
-                  />
-                </div>
-
-                <h3 className="mt-5 text-sm font-bold text-[#26372d] sm:text-base">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-[#7a837b]">
-                  {item.description}
-                </p>
-              </a>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* Transporte */}
-      <section
-        id="transporte"
-        className="scroll-mt-8 border-y border-[#e9e4d9] bg-[#f1f0e9] py-10 sm:py-14"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Mobilidade"
-            title="Como se locomover"
-            description="Informações sobre ônibus municipais, linhas intermunicipais e canais de consulta."
-          />
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <article className="relative overflow-hidden rounded-2xl bg-[#173f38] p-6 text-white sm:p-8">
-              <div className="pointer-events-none absolute -bottom-16 -right-10 size-52 rounded-full border border-white/10" />
-
-              <div className="relative">
-                <div className="flex size-12 items-center justify-center rounded-xl bg-white/10 text-[#d8b879]">
-                  <BusFront size={24} />
-                </div>
-
-                <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-[#d8b879]">
-                  Transporte municipal
-                </p>
-
-                <h3 className="mt-2 font-serif text-2xl font-bold">
-                  Ônibus nos bairros e distritos
-                </h3>
-
-                <p className="mt-3 max-w-lg text-sm leading-6 text-white/70">
-                  A Atlântico informa que opera seis linhas urbanas em São
-                  Francisco do Conde. Como não encontramos uma relação pública
-                  atual e completa de itinerários e horários, consulte os
-                  canais da empresa antes de viajar.
-                </p>
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <a
-                    href="https://atlanticotransportes.com.br/operacoes/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#d8b879] px-4 text-xs font-bold text-[#26372d] transition hover:bg-[#e5ca91]"
-                  >
-                    Atlântico Transportes
-                    <ArrowUpRight size={15} />
-                  </a>
-
-                  <a
-                    href="https://sigatransporte.com.br/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-4 text-xs font-bold text-white transition hover:bg-white/10"
-                  >
-                    Consultar no SIGA
-                    <ExternalLink size={14} />
-                  </a>
-                </div>
-
-                <div className="mt-6 flex items-start gap-2 border-t border-white/10 pt-5 text-xs leading-5 text-white/60">
-                  <MapPin size={15} className="mt-0.5 shrink-0 text-[#d8b879]" />
-                  Guichê SIGA na Rodoviária: Rua José Joaquim Bulcão, nº 59.
-                  Atendimento informado pela plataforma: (71) 99673-7934.
-                </div>
-              </div>
-            </article>
-
-            <article className="rounded-2xl border border-[#e3dfd4] bg-white p-6 sm:p-8">
-              <div className="flex size-12 items-center justify-center rounded-xl bg-[#edf2ed] text-[#173f38]">
-                <TrainFront size={24} />
-              </div>
-
-              <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a4864e]">
-                Transporte intermunicipal
-              </p>
-
-              <h3 className="mt-2 font-serif text-2xl font-bold text-[#20342b]">
-                Conexões com outras cidades
-              </h3>
-
-              <p className="mt-3 text-sm leading-6 text-[#758078]">
-                Para viagens entre municípios, consulte a agência reguladora e
-                a empresa responsável. As linhas abaixo são referências para
-                iniciar a consulta, não uma tabela de horários.
-              </p>
-
-              <div className="mt-6 space-y-3">
-                <div className="rounded-xl bg-[#f6f5f0] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold text-[#34453a]">
-                        Linha 801
-                      </p>
-                      <p className="mt-1 text-xs text-[#7b847d]">
-                        São Francisco do Conde — Terminal Águas Claras, via Candeias
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[#e6eee7] px-2.5 py-1 text-[10px] font-bold text-[#315b3f]">
-                      Avanço
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-[#f6f5f0] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold text-[#34453a]">
-                        Linha 836
-                      </p>
-                      <p className="mt-1 text-xs text-[#7b847d]">
-                        Camaçari — São Francisco do Conde, via BA-093
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[#e6eee7] px-2.5 py-1 text-[10px] font-bold text-[#315b3f]">
-                      Avanço
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <a
-                href="https://www.agerba.ba.gov.br/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-bold text-[#173f38] hover:text-[#a17b35]"
-              >
-                Consultar AGERBA
-                <ArrowUpRight size={15} />
-              </a>
-            </article>
-          </div>
-
-          <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#e5dfd0] bg-[#faf8f2] p-4">
-            <CircleAlert size={18} className="mt-0.5 shrink-0 text-[#9a7d42]" />
-            <p className="text-xs leading-5 text-[#74766d]">
-              <strong className="text-[#4a5148]">Atenção:</strong> horários,
-              tarifas, itinerários e operação podem mudar. Este Guia não
-              publica horários sem confirmação recente da operadora ou do
-              órgão responsável.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Serviços e busca */}
-      <section
-        id="servicos"
-        className="scroll-mt-8 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
-      >
-        <SectionHeading
-          eyebrow="Encontre o que precisa"
-          title="Serviços para o morador"
-          description="Pesquise por assunto ou escolha uma categoria para encontrar o canal correto."
-        />
-
-        <div className="mb-6 flex flex-wrap gap-2">
-          {CATEGORIES.map(category => {
-            const Icon = category.icon
-            const active = activeCategory === category.id
-
-            return (
               <button
-                key={category.id}
                 type="button"
-                onClick={() => handleCategoryChange(category.id)}
-                aria-pressed={active}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition ${
-                  active
-                    ? 'border-[#173f38] bg-[#173f38] text-white'
-                    : 'border-[#e4e0d6] bg-white text-[#68736b] hover:border-[#b8c4b8] hover:text-[#173f38]'
-                }`}
+                onClick={() => {
+                  document
+                    .getElementById('guide-results')
+                    ?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className="hidden min-h-12 items-center gap-2 rounded-xl bg-[#173f38] px-6 text-sm font-bold text-white transition hover:bg-[#244a40] sm:inline-flex"
               >
-                <Icon size={14} />
-                {category.label}
+                Buscar
+                <ArrowRight size={17} />
               </button>
-            )
-          })}
-        </div>
-
-        {search && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-[#edf2ed] px-4 py-3">
-            <p className="text-xs text-[#526257]">
-              Resultados para <strong>“{search}”</strong>
-            </p>
-            <button
-              type="button"
-              onClick={() => handleSearch('')}
-              className="text-xs font-bold text-[#173f38] underline underline-offset-2"
-            >
-              Limpar busca
-            </button>
-          </div>
-        )}
-
-        {displayedItems.length > 0 ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {displayedItems.map(item => (
-                <GuideCard key={item.id} item={item} />
-              ))}
             </div>
 
-            {filteredItems.length > displayedItems.length && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowAll(true)}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#dcd8cd] bg-white px-5 text-sm font-bold text-[#34483a] transition hover:border-[#173f38] hover:bg-[#f5f6f1]"
-                >
-                  Ver todos os {filteredItems.length} resultados
-                  <ChevronDown size={17} />
-                </button>
-              </div>
-            )}
-
-            {showAll && filteredItems.length > 6 && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowAll(false)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dcd8cd] bg-white px-5 text-sm font-bold text-[#34483a] transition hover:border-[#173f38]"
-                >
-                  Mostrar menos
-                  <ChevronDown size={16} className="rotate-180" />
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-[#d8d4c9] bg-white px-5 py-12 text-center">
-            <Search size={27} className="mx-auto text-[#9ba49c]" />
-            <h3 className="mt-4 font-bold text-[#34453a]">
-              Nenhum resultado encontrado
-            </h3>
-            <p className="mt-2 text-sm text-[#7a837b]">
-              Tente outro termo ou selecione uma categoria diferente.
+            <p className="mt-3 text-xs text-white/55">
+              Pesquise por palavras simples. Exemplo: emprego, carteira de
+              trabalho, ônibus ou falta de água.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('')
-                setActiveCategory('todos')
-              }}
-              className="mt-5 text-sm font-bold text-[#173f38] underline underline-offset-4"
-            >
-              Limpar filtros
-            </button>
           </div>
-        )}
-      </section>
 
-      {/* Telefones úteis */}
-      <section
-        id="telefones"
-        className="scroll-mt-8 border-y border-[#e9e4d9] bg-[#f1f0e9] py-10 sm:py-14"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            eyebrow="Tenha à mão"
-            title="Telefones úteis"
-            description="Contatos para situações importantes e serviços essenciais."
-          />
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                title: 'SAMU',
-                number: '192',
-                description: 'Urgências e emergências médicas.',
-                icon: HeartPulse,
-                urgent: true
-              },
-              {
-                title: 'Polícia Civil — 21ª DT',
-                number: '(71) 3651-2081',
-                description: 'Atendimento da unidade policial local.',
-                icon: ShieldCheck
-              },
-              {
-                title: 'Neoenergia Coelba',
-                number: '116',
-                description: 'Falta de energia e atendimento.',
-                icon: Zap
-              },
-              {
-                title: 'Atlântico / SIGA',
-                number: '(71) 99673-7934',
-                description: 'Informações sobre transporte e atendimento.',
-                icon: BusFront
-              },
-              {
-                title: 'Câmara Municipal',
-                number: '(71) 3651-1404',
-                description: 'Contato institucional e ouvidoria.',
-                icon: Landmark
-              }
-            ].map(item => {
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {quickAccess.map((item) => {
               const Icon = item.icon
 
               return (
-                <article
+                <a
                   key={item.title}
-                  className={`flex items-center gap-4 rounded-2xl border bg-white p-4 ${
-                    item.urgent
-                      ? 'border-[#e8c9c3]'
-                      : 'border-[#e5e0d6]'
-                  }`}
+                  href={item.href}
+                  className="group rounded-2xl border border-white/10 bg-white/[0.06] p-4 transition hover:border-[#d8b879]/50 hover:bg-white/10 sm:p-5"
                 >
-                  <div
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-                      item.urgent
-                        ? 'bg-[#fff0ec] text-[#b34d3c]'
-                        : 'bg-[#edf2ed] text-[#173f38]'
-                    }`}
-                  >
-                    <Icon size={20} />
-                  </div>
+                  <Icon
+                    size={22}
+                    className="mb-4 text-[#d8b879] transition group-hover:scale-110"
+                  />
+                  <span className="block text-sm font-bold text-white">
+                    {item.title}
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-white/55">
+                    {item.description}
+                  </span>
+                  <ArrowDownRight
+                    size={16}
+                    className="mt-3 text-[#d8b879]"
+                  />
+                </a>
+              )
+            })}
+          </div>
+        </div>
+      </section>
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-bold text-[#34453a]">
-                      {item.title}
+      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+              Comece por aqui
+            </span>
+            <h2 className="mt-2 text-2xl font-bold text-[#292a26] sm:text-3xl">
+              Acesso rápido
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[#77766e]">
+              Os assuntos mais procurados, organizados para você chegar mais
+              rápido ao que precisa.
+            </p>
+          </div>
+
+          <a
+            href="#guide-results"
+            className="inline-flex items-center gap-2 text-sm font-bold text-[#173f38] hover:text-[#a77d37]"
+          >
+            Ver todos os serviços
+            <ChevronRight size={17} />
+          </a>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <a
+            href="#trabalho"
+            className="rounded-2xl border border-[#e5dccb] bg-white p-5 transition hover:border-[#c49a50] hover:shadow-md"
+          >
+            <BriefcaseBusiness className="text-[#173f38]" size={25} />
+            <h3 className="mt-4 font-bold text-[#292a26]">
+              Procurar emprego
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-[#77766e]">
+              SineBahia, Refinaria de Mataripe, indústria e estágio.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38]">
+              Encontrar oportunidades <ArrowRight size={15} />
+            </span>
+          </a>
+
+          <a
+            href="#transporte"
+            className="rounded-2xl border border-[#e5dccb] bg-white p-5 transition hover:border-[#c49a50] hover:shadow-md"
+          >
+            <BusFront className="text-[#173f38]" size={25} />
+            <h3 className="mt-4 font-bold text-[#292a26]">
+              Transporte
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-[#77766e]">
+              Consulte canais de ônibus urbano e metropolitano.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38]">
+              Consultar transporte <ArrowRight size={15} />
+            </span>
+          </a>
+
+          <a
+            href="#servicos"
+            className="rounded-2xl border border-[#e5dccb] bg-white p-5 transition hover:border-[#c49a50] hover:shadow-md"
+          >
+            <Wallet className="text-[#173f38]" size={25} />
+            <h3 className="mt-4 font-bold text-[#292a26]">
+              Serviços essenciais
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-[#77766e]">
+              Água, energia elétrica e serviços municipais.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38]">
+              Acessar serviços <ArrowRight size={15} />
+            </span>
+          </a>
+
+          <a
+            href="#educacao"
+            className="rounded-2xl border border-[#e5dccb] bg-white p-5 transition hover:border-[#c49a50] hover:shadow-md"
+          >
+            <GraduationCap className="text-[#173f38]" size={25} />
+            <h3 className="mt-4 font-bold text-[#292a26]">
+              Cursos e formação
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-[#77766e]">
+              Qualificação profissional e oportunidades para estudantes.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38]">
+              Ver cursos <ArrowRight size={15} />
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <section
+        id="trabalho"
+        className="scroll-mt-24 border-y border-[#e5dccb] bg-[#f3ede1]/70"
+      >
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+          <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+                Emprego e renda
+              </span>
+
+              <h2 className="mt-3 text-3xl font-bold leading-tight text-[#292a26] sm:text-4xl">
+                Oportunidades perto de casa e em toda a região
+              </h2>
+
+              <p className="mt-4 text-sm leading-7 text-[#68685f]">
+                São Francisco do Conde está próximo de áreas industriais
+                importantes da Bahia. Por isso, reunimos canais de contratação
+                locais e regionais, além de plataformas de estágio, aprendizagem
+                e qualificação.
+              </p>
+
+              <div className="mt-6 rounded-2xl border border-[#d8c9a9] bg-white p-5">
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-1 shrink-0 text-[#a77d37]" size={20} />
+                  <div>
+                    <h3 className="font-bold text-[#292a26]">
+                      SineBahia em São Francisco do Conde
                     </h3>
-                    <p className="mt-0.5 text-xs text-[#7b847d]">
-                      {item.description}
+                    <p className="mt-2 text-sm leading-6 text-[#68685f]">
+                      Praça da Independência, s/n — Centro
+                      <br />
+                      São Francisco do Conde — BA
+                    </p>
+                    <p className="mt-3 text-sm font-semibold text-[#173f38]">
+                      (71) 3651-8174 / (71) 3651-8176
+                    </p>
+                    <p className="mt-1 break-all text-xs text-[#77766e]">
+                      sinebahia.saofranciscodoconde@setre.ba.gov.br
+                    </p>
+                    <p className="mt-3 text-xs leading-5 text-[#77766e]">
+                      O portal estadual informa atendimento externo de segunda
+                      a sexta, das 8h às 14h. Confirme os horários antes de
+                      se deslocar.
                     </p>
                     <a
-                      href={getPhoneHref(item.number)}
-                      className="mt-2 inline-flex text-base font-bold tracking-wide text-[#173f38] hover:text-[#a17b35]"
+                      href="https://www.ba.gov.br/trabalho/33/intermediacao-para-o-trabalho-unidades-do-sinebahia"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38] hover:text-[#a77d37]"
                     >
-                      {item.number}
+                      Conferir informações oficiais
+                      <ExternalLink size={15} />
                     </a>
                   </div>
+                </div>
+              </div>
 
-                  <a
-                    href={getPhoneHref(item.number)}
-                    aria-label={`Ligar para ${item.title}`}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf2ed] text-[#173f38] transition hover:bg-[#dce8dc]"
-                  >
-                    <Phone size={16} />
-                  </a>
-                </article>
+              <div className="mt-5 flex items-start gap-3 rounded-2xl bg-[#173f38] p-5 text-white">
+                <ShieldCheck className="mt-0.5 shrink-0 text-[#d8b879]" size={21} />
+                <div>
+                  <h3 className="text-sm font-bold">
+                    Cuidado com falsas vagas
+                  </h3>
+                  <p className="mt-2 text-xs leading-6 text-white/70">
+                    Não pague para participar de seleção. Confira o endereço
+                    oficial da empresa, os requisitos e a existência da vaga
+                    antes de enviar documentos pessoais.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h3 className="text-xl font-bold text-[#292a26]">
+                  Canais de emprego
+                </h3>
+                <span className="text-xs text-[#77766e]">
+                  Empresas e instituições
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {guideItems
+                  .filter((item) => item.category === 'trabalho')
+                  .map((item) => (
+                    <GuideCard key={item.id} item={item} />
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="transporte"
+        className="scroll-mt-24 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
+      >
+        <div className="mb-7 flex items-start gap-4">
+          <div className="rounded-2xl bg-[#e9f1ec] p-3 text-[#173f38]">
+            <BusFront size={25} />
+          </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+              Mobilidade
+            </span>
+            <h2 className="mt-1 text-2xl font-bold text-[#292a26] sm:text-3xl">
+              Transporte em São Francisco do Conde
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766e]">
+              Canais para consultar o transporte urbano e buscar informações
+              sobre deslocamentos pela região metropolitana.
+            </p>
+          </div>
+        </div>
+
+        <div className="mb-6 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-[#e5dccb] bg-white p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <BusFront className="text-[#173f38]" size={22} />
+              <h3 className="font-bold text-[#292a26]">
+                SIGA — Atendimento local
+              </h3>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-[#68685f]">
+              O atendimento informado pela empresa fica no guichê SIGA, na
+              Rodoviária.
+            </p>
+            <p className="mt-3 text-sm font-semibold text-[#173f38]">
+              Rua José Joaquim Bulcão, nº 59
+              <br />
+              São Francisco do Conde — BA
+            </p>
+            <p className="mt-2 text-sm text-[#68685f]">
+              Telefone/WhatsApp: (71) 99673-7934
+            </p>
+            <a
+              href="https://sigatransporte.com.br/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38] hover:text-[#a77d37]"
+            >
+              Consultar serviços e informações
+              <ExternalLink size={15} />
+            </a>
+          </div>
+
+          <div className="rounded-2xl border border-[#e5dccb] bg-white p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <TrainFront className="text-[#173f38]" size={22} />
+              <h3 className="font-bold text-[#292a26]">
+                Transporte metropolitano
+              </h3>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-[#68685f]">
+              Para deslocamentos entre municípios, consulte os canais das
+              operadoras e confirme a linha, o itinerário e os horários
+              diretamente com a empresa.
+            </p>
+            <a
+              href="https://avancotransportes.com.br/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#173f38] hover:text-[#a77d37]"
+            >
+              Avanço Transportes
+              <ExternalLink size={15} />
+            </a>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {guideItems
+            .filter((item) => item.category === 'transporte')
+            .map((item) => (
+              <GuideCard key={item.id} item={item} />
+            ))}
+        </div>
+
+        <p className="mt-5 text-xs leading-5 text-[#85847b]">
+          Os horários e itinerários podem mudar. Esta página não substitui os
+          canais oficiais das operadoras e não publica horários sem confirmação.
+        </p>
+      </section>
+
+      <section
+        id="servicos"
+        className="scroll-mt-24 border-y border-[#e5dccb] bg-white"
+      >
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+          <div className="mb-8">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+              Para resolver o dia a dia
+            </span>
+            <h2 className="mt-2 text-2xl font-bold text-[#292a26] sm:text-3xl">
+              Serviços úteis
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766e]">
+              Encontre os canais de atendimento das instituições que fazem
+              parte da rotina do morador.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {guideItems
+              .filter((item) => item.category === 'servicos')
+              .map((item) => (
+                <GuideCard key={item.id} item={item} />
+              ))}
+          </div>
+
+          <div className="mt-8 rounded-2xl bg-[#f3ede1] p-5 sm:p-6">
+            <div className="flex items-start gap-4">
+              <HeartPulse className="mt-1 shrink-0 text-[#173f38]" size={25} />
+              <div>
+                <h3 className="font-bold text-[#292a26]">
+                  Saúde e atendimento de emergência
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#68685f]">
+                  Em situações de urgência médica, ligue para o SAMU pelo
+                  número 192. Para informações sobre unidades de saúde,
+                  atendimento e serviços municipais, consulte os canais da
+                  Prefeitura.
+                </p>
+                <a
+                  href="https://novo.saofranciscodoconde.ba.gov.br/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#173f38]"
+                >
+                  Consultar Prefeitura
+                  <ExternalLink size={15} />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="educacao"
+        className="scroll-mt-24 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
+      >
+        <div className="mb-7 flex items-start gap-4">
+          <div className="rounded-2xl bg-[#f3ede1] p-3 text-[#8b7041]">
+            <GraduationCap size={25} />
+          </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+              Aprender e se desenvolver
+            </span>
+            <h2 className="mt-1 text-2xl font-bold text-[#292a26] sm:text-3xl">
+              Cursos e qualificação
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766e]">
+              Formação profissional pode abrir portas para vagas na indústria,
+              no comércio e em outros setores da economia baiana.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {guideItems
+            .filter((item) => item.category === 'educacao')
+            .map((item) => (
+              <GuideCard key={item.id} item={item} />
+            ))}
+        </div>
+      </section>
+
+      <section
+        id="cidadania"
+        className="scroll-mt-24 border-y border-[#e5dccb] bg-[#f3ede1]/70"
+      >
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+          <div className="mb-7 flex items-start gap-4">
+            <div className="rounded-2xl bg-white p-3 text-[#173f38]">
+              <Landmark size={25} />
+            </div>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+                Participação e informação
+              </span>
+              <h2 className="mt-1 text-2xl font-bold text-[#292a26] sm:text-3xl">
+                Cidadania e vida pública
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766e]">
+                Canais para acompanhar decisões, consultar informações
+                públicas e encaminhar manifestações.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {guideItems
+              .filter((item) => item.category === 'cidadania')
+              .map((item) => (
+                <GuideCard key={item.id} item={item} />
+              ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="noticias"
+        className="scroll-mt-24 mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10"
+      >
+        <div className="mb-7 flex items-start gap-4">
+          <div className="rounded-2xl bg-[#e9f1ec] p-3 text-[#173f38]">
+            <Newspaper size={25} />
+          </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+              Acompanhe a cidade
+            </span>
+            <h2 className="mt-1 text-2xl font-bold text-[#292a26] sm:text-3xl">
+              Notícias e informação local
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766e]">
+              Fontes externas para acompanhar acontecimentos de São Francisco
+              do Conde e da região.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {guideItems
+            .filter((item) => item.category === 'noticias')
+            .map((item) => (
+              <GuideCard key={item.id} item={item} />
+            ))}
+
+          <div className="flex flex-col justify-between rounded-2xl border border-dashed border-[#d8c9a9] bg-[#f3ede1]/50 p-5 sm:p-6">
+            <div>
+              <CalendarDays className="text-[#8b7041]" size={24} />
+              <h3 className="mt-4 font-bold text-[#292a26]">
+                Agenda e acontecimentos
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#68685f]">
+                Para eventos, atividades culturais e novidades da cidade,
+                acompanhe também o conteúdo publicado no portal SFC.
+              </p>
+            </div>
+            <Link
+              href="/eventos"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#173f38] hover:text-[#a77d37]"
+            >
+              Ver eventos do portal
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="guide-results"
+        className="scroll-mt-24 border-t border-[#e5dccb] bg-white"
+      >
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#a77d37]">
+                Encontre o que procura
+              </span>
+              <h2 className="mt-2 text-2xl font-bold text-[#292a26] sm:text-3xl">
+                Todos os canais do guia
+              </h2>
+              <p className="mt-2 text-sm text-[#77766e]">
+                {filteredItems.length}{' '}
+                {filteredItems.length === 1
+                  ? 'resultado encontrado'
+                  : 'resultados encontrados'}
+              </p>
+            </div>
+
+            {(search || activeCategory !== 'todos') && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-2 self-start text-sm font-semibold text-[#8b7041] hover:text-[#173f38] lg:self-auto"
+              >
+                <X size={16} />
+                Limpar filtros
+              </button>
+            )}
+          </div>
+
+          <div className="mt-7 flex gap-2 overflow-x-auto pb-3">
+            {categories.map((category) => {
+              const active = activeCategory === category.id
+
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setActiveCategory(category.id)}
+                  className={`shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition ${
+                    active
+                      ? 'border-[#173f38] bg-[#173f38] text-white'
+                      : 'border-[#e5dccb] bg-white text-[#68685f] hover:border-[#c49a50] hover:text-[#173f38]'
+                  }`}
+                >
+                  {category.label}
+                </button>
               )
             })}
           </div>
 
-          <p className="mt-5 text-xs leading-5 text-[#7b8178]">
-            Em situações de risco imediato, procure os canais oficiais de
-            emergência. Os demais contatos são canais de atendimento das
-            respectivas instituições.
-          </p>
+          {filteredItems.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-[#d8c9a9] bg-[#f9f6f0] px-6 py-14 text-center">
+              <Search className="mx-auto text-[#a77d37]" size={30} />
+              <h3 className="mt-4 font-bold text-[#292a26]">
+                Não encontramos esse assunto
+              </h3>
+              <p className="mt-2 text-sm text-[#77766e]">
+                Tente usar outras palavras ou remova os filtros.
+              </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-5 rounded-xl bg-[#173f38] px-5 py-3 text-sm font-bold text-white hover:bg-[#244a40]"
+              >
+                Limpar busca
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-12">
+              {groupedItems.map((group) => (
+                <div key={group.id}>
+                  <div className="mb-5">
+                    <h3 className="text-xl font-bold text-[#292a26]">
+                      {group.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-[#77766e]">
+                      {group.description}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.items.map((item) => (
+                      <GuideCard key={item.id} item={item} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Notícias */}
-      <section
-        id="noticias"
-        className="scroll-mt-8 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
-      >
-        <SectionHeading
-          eyebrow="Acompanhe a cidade"
-          title="Notícias e imprensa"
-          description="Canais de comunicação que publicam notícias e acontecimentos de São Francisco do Conde e região."
-        />
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NEWS_SOURCES.map(source => (
-            <a
-              key={source.name}
-              href={source.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl border border-[#e8e3d9] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#c9b98f] hover:shadow-md"
-            >
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#f1f0e9] text-[#173f38]">
-                {source.type === 'instagram' ? (
-                  <Smartphone size={20} />
-                ) : (
-                  <Newspaper size={20} />
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-[#34453a]">
-                  {source.name}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-[#7b847d]">
-                  {source.description}
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#8b7549]">
-                  {source.type === 'instagram' ? 'Instagram' : 'Portal de notícias'}
-                  <ArrowUpRight size={12} />
+      <section className="bg-[#102e29]">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
+          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <div className="flex items-center gap-2 text-[#d8b879]">
+                <ShieldCheck size={19} />
+                <span className="text-xs font-bold uppercase tracking-[0.16em]">
+                  Transparência
                 </span>
               </div>
-            </a>
-          ))}
-        </div>
 
-        <div className="mt-5 rounded-2xl border border-[#e8e3d9] bg-[#f8f7f2] p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <Newspaper size={20} className="mt-0.5 shrink-0 text-[#8b7549]" />
-            <div>
-              <h3 className="text-sm font-bold text-[#34453a]">
-                Informação independente
-              </h3>
-              <p className="mt-1 text-xs leading-5 text-[#7b847d]">
-                Os links desta seção direcionam para publicações externas.
-                O Guia não representa esses veículos, não reproduz suas
-                matérias e não interfere no conteúdo editorial publicado
-                por cada um.
+              <h2 className="mt-3 text-2xl font-bold text-white">
+                Um guia independente para quem vive a cidade.
+              </h2>
+
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-white/65">
+                O Guia do Morador é uma iniciativa independente do portal
+                SFC — A Joia do Recôncavo. Não representa a Prefeitura, a
+                Câmara ou qualquer órgão citado. Os serviços, horários,
+                atendimentos e oportunidades são de responsabilidade das
+                instituições indicadas. Sempre que possível, apresentamos
+                fontes oficiais e canais diretos para conferência.
               </p>
             </div>
+
+            <Link
+              href="/sobre"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-bold text-white transition hover:border-[#d8b879] hover:text-[#d8b879]"
+            >
+              Conheça o portal
+              <ArrowRight size={17} />
+            </Link>
           </div>
         </div>
       </section>
-
-      {/* Canais institucionais */}
-      <section className="bg-[#173f38] py-10 text-white sm:py-14">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-center lg:px-8">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d8b879]">
-              Canais institucionais
-            </p>
-            <h2 className="mt-3 max-w-xl font-serif text-2xl font-bold leading-tight sm:text-3xl">
-              Precisa de uma informação oficial?
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">
-              Consulte diretamente os canais da Prefeitura e da Câmara
-              Municipal. Informações sobre serviços, documentos, legislação
-              e atendimentos devem ser confirmadas com os órgãos responsáveis.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <a
-              href="https://novo.saofranciscodoconde.ba.gov.br/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#d8b879] px-5 text-xs font-bold text-[#26372d] transition hover:bg-[#e5ca91]"
-            >
-              Portal da Prefeitura
-              <ArrowUpRight size={15} />
-            </a>
-            <a
-              href="https://www.cmsfc.ba.gov.br/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 text-xs font-bold text-white transition hover:bg-white/10"
-            >
-              Portal da Câmara
-              <ArrowUpRight size={15} />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Rodapé */}
-      <footer className="bg-[#102e29] text-white/65">
-        <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl border border-[#d8b879]/30 bg-white/5 text-xs font-black text-[#d8b879]">
-                  SFC
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">
-                    Guia do Morador
-                  </p>
-                  <p className="text-[10px] uppercase tracking-wider text-white/40">
-                    A Joia do Recôncavo
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-4 max-w-sm text-xs leading-6 text-white/50">
-                Um guia independente para facilitar o acesso a informações,
-                serviços e canais úteis de São Francisco do Conde.
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#d8b879]">
-                Navegação
-              </h3>
-              <div className="mt-4 flex flex-col gap-3 text-xs">
-                <a href="#servicos" className="hover:text-white">
-                  Serviços
-                </a>
-                <a href="#transporte" className="hover:text-white">
-                  Transportes
-                </a>
-                <a href="#telefones" className="hover:text-white">
-                  Telefones úteis
-                </a>
-                <a href="#noticias" className="hover:text-white">
-                  Notícias
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#d8b879]">
-                Transparência
-              </h3>
-              <p className="mt-4 text-xs leading-6 text-white/50">
-                As informações são referências de consulta. Serviços,
-                horários, tarifas e atendimentos são de responsabilidade
-                das instituições indicadas.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-5 text-[10px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              © {new Date().getFullYear()} SFC — A Joia do Recôncavo.
-            </p>
-            <p>
-              Guia independente. Não é um portal oficial do poder público.
-            </p>
-          </div>
-        </div>
-      </footer>
     </main>
   )
 }
