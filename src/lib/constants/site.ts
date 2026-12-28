@@ -1,8 +1,9 @@
+
 export const SITE_CONFIG = {
   name: 'SFC — Minha Joia',
   shortName: 'SFC',
   description:
-    'Turismo, cultura, história e experiências em São Francisco do Conde.',
+    'Turismo, cultura, história, informação e serviços úteis em São Francisco do Conde.',
   location: 'São Francisco do Conde, Bahia, Brasil',
   language: 'pt-BR'
 }
@@ -11,6 +12,16 @@ export const PUBLIC_NAVIGATION = [
   {
     label: 'Início',
     href: '/'
+  },
+  {
+    label: 'Guia do Morador',
+    href: '/guia-do-morador',
+    featured: true
+  },
+  {
+    label: 'Blog',
+    href: '/blog',
+    featured: true
   },
   {
     label: 'Turismo',
@@ -59,6 +70,16 @@ export const ADMIN_NAVIGATION = [
     label: 'Eventos',
     href: '/admin/eventos',
     icon: 'calendar-days'
+  },
+  {
+    label: 'Artigos',
+    href: '/admin/blog',
+    icon: 'newspaper'
+  },
+  {
+    label: 'Guia do Morador',
+    href: '/admin/guia-do-morador',
+    icon: 'compass'
   },
   {
     label: 'História e patrimônio',
