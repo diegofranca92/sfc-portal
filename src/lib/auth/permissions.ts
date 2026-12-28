@@ -43,6 +43,33 @@ export const PERMISSIONS = {
   'blog.articles.publish': 'Publicar artigos',
   'blog.articles.unpublish': 'Retirar artigos do ar',
 
+  'guide.services.view': 'Visualizar serviços do Guia',
+  'guide.services.create': 'Criar serviços do Guia',
+  'guide.services.edit': 'Editar serviços do Guia',
+  'guide.services.delete': 'Excluir serviços do Guia',
+
+  'guide.transport.view': 'Visualizar transportes do Guia',
+  'guide.transport.create': 'Criar transportes do Guia',
+  'guide.transport.edit': 'Editar transportes do Guia',
+  'guide.transport.delete': 'Excluir transportes do Guia',
+
+  'guide.sources.view': 'Visualizar fontes de notícias',
+  'guide.sources.create': 'Criar fontes de notícias',
+  'guide.sources.edit': 'Editar fontes de notícias',
+  'guide.sources.delete': 'Excluir fontes de notícias',
+
+  'guide.alerts.view': 'Visualizar avisos do Guia',
+  'guide.alerts.create': 'Criar avisos do Guia',
+  'guide.alerts.edit': 'Editar avisos do Guia',
+  'guide.alerts.delete': 'Excluir avisos do Guia',
+  'guide.alerts.publish': 'Publicar avisos do Guia',
+  'guide.alerts.unpublish': 'Retirar avisos do Guia do ar',
+
+  'guide.categories.view': 'Visualizar categorias do Guia',
+  'guide.categories.create': 'Criar categorias do Guia',
+  'guide.categories.edit': 'Editar categorias do Guia',
+  'guide.categories.delete': 'Excluir categorias do Guia',
+
   'reviews.historical.view': 'Visualizar avaliações históricas',
   'reviews.historical.evaluate': 'Avaliar conteúdo histórico',
   'reviews.historical.requestChanges': 'Solicitar correções históricas',
@@ -161,6 +188,58 @@ export const PERMISSION_GROUPS = [
     ]
   },
   {
+    id: 'guide.services',
+    label: 'Guia do Morador — Serviços',
+    permissions: [
+      'guide.services.view',
+      'guide.services.create',
+      'guide.services.edit',
+      'guide.services.delete'
+    ]
+  },
+  {
+    id: 'guide.transport',
+    label: 'Guia do Morador — Transportes',
+    permissions: [
+      'guide.transport.view',
+      'guide.transport.create',
+      'guide.transport.edit',
+      'guide.transport.delete'
+    ]
+  },
+  {
+    id: 'guide.sources',
+    label: 'Guia do Morador — Fontes de notícias',
+    permissions: [
+      'guide.sources.view',
+      'guide.sources.create',
+      'guide.sources.edit',
+      'guide.sources.delete'
+    ]
+  },
+  {
+    id: 'guide.alerts',
+    label: 'Guia do Morador — Avisos',
+    permissions: [
+      'guide.alerts.view',
+      'guide.alerts.create',
+      'guide.alerts.edit',
+      'guide.alerts.delete',
+      'guide.alerts.publish',
+      'guide.alerts.unpublish'
+    ]
+  },
+  {
+    id: 'guide.categories',
+    label: 'Guia do Morador — Categorias',
+    permissions: [
+      'guide.categories.view',
+      'guide.categories.create',
+      'guide.categories.edit',
+      'guide.categories.delete'
+    ]
+  },
+  {
     id: 'reviews.historical',
     label: 'Avaliação histórica',
     permissions: [
@@ -206,25 +285,48 @@ export const PROFILE_TEMPLATES: Record<
 
   editor: [
     'dashboard.view',
+
     'site.banners.view',
     'site.banners.create',
     'site.banners.edit',
+
     'site.attractions.view',
     'site.attractions.create',
     'site.attractions.edit',
     'site.attractions.submit',
+
     'site.culturalGroups.view',
     'site.culturalGroups.create',
     'site.culturalGroups.edit',
     'site.culturalGroups.submit',
+
     'site.events.view',
     'site.events.create',
     'site.events.edit',
     'site.events.submit',
+
     'blog.articles.view',
     'blog.articles.create',
     'blog.articles.edit',
-    'blog.articles.submit'
+    'blog.articles.submit',
+
+    'guide.services.view',
+    'guide.services.create',
+    'guide.services.edit',
+
+    'guide.transport.view',
+    'guide.transport.create',
+    'guide.transport.edit',
+
+    'guide.sources.view',
+    'guide.sources.create',
+    'guide.sources.edit',
+
+    'guide.alerts.view',
+    'guide.alerts.create',
+    'guide.alerts.edit',
+
+    'guide.categories.view'
   ],
 
   author: [

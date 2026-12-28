@@ -1,14 +1,13 @@
-
 import type { LucideIcon } from 'lucide-react'
 import {
   CalendarDays,
+  Compass,
   FileText,
   Image,
   LayoutDashboard,
   MapPin,
   ShieldCheck,
-  Users,
-  Compass
+  Users
 } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
@@ -42,14 +41,24 @@ async function ProtectedAdminContent({
 
   const admin = await requireAdminSession()
 
+  const canAccessGuide =
+    hasPermission(admin, 'guide.services.view') ||
+    hasPermission(admin, 'guide.services.create') ||
+    hasPermission(admin, 'guide.transport.view') ||
+    hasPermission(admin, 'guide.transport.create') ||
+    hasPermission(admin, 'guide.sources.view') ||
+    hasPermission(admin, 'guide.sources.create') ||
+    hasPermission(admin, 'guide.alerts.view') ||
+    hasPermission(admin, 'guide.alerts.create') ||
+    hasPermission(admin, 'guide.categories.view') ||
+    hasPermission(admin, 'guide.categories.create')
+
   const navigation: NavigationItem[] = [
     {
       label: 'Visão geral',
       href: '/admin',
       icon: LayoutDashboard,
-      visible:
-        hasPermission(admin, 'dashboard.view') ||
-        admin.isOwner
+      visible: hasPermission(admin, 'dashboard.view')
     },
     {
       label: 'Banners',
@@ -92,16 +101,16 @@ async function ProtectedAdminContent({
         hasPermission(admin, 'blog.articles.create')
     },
     {
+      label: 'Guia do Morador',
+      href: '/admin/guia-do-morador',
+      icon: Compass,
+      visible: canAccessGuide
+    },
+    {
       label: 'Usuários e permissões',
       href: '/admin/users',
       icon: ShieldCheck,
       visible: hasPermission(admin, 'users.view')
-    },
-    {
-      label: 'Guia do Morador',
-      href: '/admin/guia-do-morador',
-      icon: Compass,
-      visible: admin.isOwner
     }
   ]
 
