@@ -1,0 +1,274 @@
+{
+  "categories": [
+    {
+      "title": "Emprego e renda",
+      "slug": "emprego",
+      "description": "Vagas, oportunidades profissionais, empreendedorismo e geração de renda.",
+      "icon": "briefcase-business",
+      "order": 1
+    },
+    {
+      "title": "Cursos e qualificação",
+      "slug": "cursos",
+      "description": "Cursos gratuitos, capacitação profissional e formação online.",
+      "icon": "graduation-cap",
+      "order": 2
+    },
+    {
+      "title": "Saúde",
+      "slug": "saude",
+      "description": "Atendimento, prevenção, serviços de saúde e contatos úteis.",
+      "icon": "heart-pulse",
+      "order": 3
+    },
+    {
+      "title": "Transporte",
+      "slug": "transporte",
+      "description": "Linhas, operadores, horários e orientações de mobilidade.",
+      "icon": "bus-front",
+      "order": 4
+    },
+    {
+      "title": "Utilidades e serviços",
+      "slug": "utilidades",
+      "description": "Água, energia, serviços públicos e atendimentos essenciais.",
+      "icon": "wrench",
+      "order": 5
+    },
+    {
+      "title": "Notícias",
+      "slug": "noticias",
+      "description": "Jornais, portais e canais de informação local e regional.",
+      "icon": "newspaper",
+      "order": 6
+    }
+  ],
+  "services": [
+    {
+      "title": "SineBahia — vagas de emprego",
+      "slug": "sinebahia-vagas-emprego",
+      "description": "Consulte oportunidades de trabalho, orientações e serviços de intermediação de mão de obra na Bahia.",
+      "categorySlug": "emprego",
+      "type": "Emprego",
+      "institution": "SineBahia",
+      "website": "https://www.ba.gov.br/trabalho",
+      "applicationUrl": "https://www.ba.gov.br/trabalho",
+      "sourceUrl": "https://www.ba.gov.br/trabalho",
+      "featured": true,
+      "order": 1
+    },
+    {
+      "title": "Acelen — oportunidades profissionais",
+      "slug": "acelen-oportunidades",
+      "description": "Acesse os canais institucionais da empresa responsável pela Refinaria de Mataripe e consulte informações sobre oportunidades profissionais.",
+      "categorySlug": "emprego",
+      "type": "Carreiras",
+      "institution": "Acelen",
+      "website": "https://www.acelen.com.br/",
+      "applicationUrl": "https://www.acelen.com.br/",
+      "sourceUrl": "https://www.acelen.com.br/",
+      "featured": true,
+      "order": 2
+    },
+    {
+      "title": "Braskem — oportunidades profissionais",
+      "slug": "braskem-oportunidades",
+      "description": "Consulte os canais institucionais da empresa e suas oportunidades profissionais na Bahia.",
+      "categorySlug": "emprego",
+      "type": "Carreiras",
+      "institution": "Braskem",
+      "website": "https://www.braskem.com.br/",
+      "applicationUrl": "https://www.braskem.com.br/",
+      "sourceUrl": "https://www.braskem.com.br/",
+      "order": 3
+    },
+    {
+      "title": "Sebrae — cursos online gratuitos",
+      "slug": "sebrae-cursos-gratuitos",
+      "description": "Cursos online em empreendedorismo, finanças, marketing, vendas, inovação e gestão. Consulte o catálogo para verificar os cursos disponíveis e suas condições.",
+      "categorySlug": "cursos",
+      "type": "Curso",
+      "institution": "Sebrae",
+      "website": "https://ba.loja.sebrae.com.br/home",
+      "applicationUrl": "https://ba.loja.sebrae.com.br/home",
+      "sourceUrl": "https://ba.agenciasebrae.com.br/cultura-empreendedora/sebrae-oferece-417-cursos-online-gratuitos-para-pequenos-negocios/",
+      "information": "Plataforma com cursos online gratuitos. Consulte o catálogo para conferir carga horária, disponibilidade e emissão de certificado.",
+      "featured": true,
+      "order": 1
+    },
+    {
+      "title": "Fundação Bradesco — Escola Virtual",
+      "slug": "fundacao-bradesco-escola-virtual",
+      "description": "Cursos online gratuitos em tecnologia, programação, negócios, produtividade, educação e desenvolvimento pessoal e profissional.",
+      "categorySlug": "cursos",
+      "type": "Curso",
+      "institution": "Fundação Bradesco",
+      "website": "https://www.ev.org.br/",
+      "applicationUrl": "https://www.ev.org.br/",
+      "sourceUrl": "https://www.ev.org.br/Escola-Virtual",
+      "information": "A plataforma oferece cursos livres online gratuitos. Consulte os requisitos e as condições de certificação de cada curso.",
+      "featured": true,
+      "order": 2
+    },
+    {
+      "title": "FGV — cursos gratuitos",
+      "slug": "fgv-cursos-gratuitos",
+      "description": "Cursos online gratuitos em áreas como administração, economia, finanças, educação, tecnologia, negócios e gestão.",
+      "categorySlug": "cursos",
+      "type": "Curso",
+      "institution": "Fundação Getulio Vargas",
+      "website": "https://cursosgratuitos.fgv.br/",
+      "applicationUrl": "https://cursosgratuitos.fgv.br/",
+      "sourceUrl": "https://portal.fgv.br/noticias/fgv-disponibiliza-216-cursos-online-gratuitos-em-diversas-areas-do-conhecimento-para-2026",
+      "information": "Consulte o catálogo para verificar os cursos disponíveis, duração e condições para obter declaração de conclusão.",
+      "featured": true,
+      "order": 3
+    },
+    {
+      "title": "Escola Virtual de Governo — EV.G",
+      "slug": "escola-virtual-governo",
+      "description": "Cursos online gratuitos em diversas áreas, oferecidos por escolas de governo e instituições parceiras. A maioria é aberta ao público.",
+      "categorySlug": "cursos",
+      "type": "Curso",
+      "institution": "Enap — Escola Nacional de Administração Pública",
+      "website": "https://www.escolavirtual.gov.br/",
+      "applicationUrl": "https://www.escolavirtual.gov.br/",
+      "sourceUrl": "https://www.escolavirtual.gov.br/perguntas-frequentes",
+      "information": "A plataforma informa que os cursos online e a emissão de certificados são gratuitos. Alguns cursos podem ter público-alvo específico.",
+      "order": 4
+    },
+    {
+      "title": "Embasa — atendimento",
+      "slug": "embasa-atendimento",
+      "description": "Acesse os canais de atendimento para assuntos relacionados ao abastecimento de água e esgotamento sanitário.",
+      "categorySlug": "utilidades",
+      "type": "Abastecimento de água",
+      "institution": "Embasa",
+      "website": "https://www.embasa.ba.gov.br/",
+      "sourceUrl": "https://www.embasa.ba.gov.br/",
+      "order": 1
+    },
+    {
+      "title": "Neoenergia Coelba",
+      "slug": "neoenergia-coelba",
+      "description": "Consulte os canais de atendimento para energia elétrica, falta de energia e demais serviços da distribuidora.",
+      "categorySlug": "utilidades",
+      "type": "Energia elétrica",
+      "institution": "Neoenergia Coelba",
+      "website": "https://www.neoenergia.com/web/bahia",
+      "phone": "116",
+      "sourceUrl": "https://www.neoenergia.com/web/bahia",
+      "order": 2
+    },
+    {
+      "title": "Serviços de São Francisco do Conde",
+      "slug": "servicos-prefeitura-sao-francisco-do-conde",
+      "description": "Consulte os canais municipais para informações sobre serviços, programas e atendimentos.",
+      "categorySlug": "utilidades",
+      "type": "Serviços municipais",
+      "institution": "Prefeitura de São Francisco do Conde",
+      "website": "https://novo.saofranciscodoconde.ba.gov.br/",
+      "sourceUrl": "https://novo.saofranciscodoconde.ba.gov.br/",
+      "order": 3
+    },
+    {
+      "title": "Telefones de emergência",
+      "slug": "telefones-emergencia",
+      "description": "Contatos nacionais para urgências médicas, emergências policiais, salvamentos e ocorrências com energia elétrica.",
+      "categorySlug": "saude",
+      "type": "Emergência",
+      "institution": "Serviços de emergência",
+      "information": "SAMU: 192. Polícia Militar: 190. Corpo de Bombeiros: 193. Neoenergia Coelba: 116.",
+      "order": 1
+    }
+  ],
+  "transport": [
+    {
+      "title": "SIGA Atlântico",
+      "slug": "siga-atlantico",
+      "description": "Consulte informações sobre transporte, horários, previsão de chegada e serviços de cartão.",
+      "operator": "SIGA Atlântico",
+      "serviceType": "Consulta de transporte",
+      "origin": "São Francisco do Conde",
+      "website": "https://sigatransporte.com.br/",
+      "scheduleUrl": "https://sigatransporte.com.br/",
+      "sourceUrl": "https://sigatransporte.com.br/",
+      "order": 1
+    },
+    {
+      "title": "Atlântico Transportes",
+      "slug": "atlantico-transportes",
+      "description": "Consulte informações institucionais e operações de transporte da empresa.",
+      "operator": "Atlântico Transportes",
+      "serviceType": "Transporte municipal e regional",
+      "origin": "São Francisco do Conde e região",
+      "website": "https://atlanticotransportes.com.br/operacoes/",
+      "scheduleUrl": "https://atlanticotransportes.com.br/operacoes/",
+      "sourceUrl": "https://atlanticotransportes.com.br/operacoes/",
+      "order": 2
+    }
+  ],
+  "sources": [
+    {
+      "title": "SFC Repórter",
+      "slug": "sfc-reporter",
+      "description": "Acompanhe notícias, acontecimentos e informações locais de São Francisco do Conde.",
+      "sourceType": "Rede social",
+      "coverage": "São Francisco do Conde",
+      "instagram": "https://www.instagram.com/sfcreporterbahia/",
+      "sourceUrl": "https://www.instagram.com/sfcreporterbahia/",
+      "order": 1
+    },
+    {
+      "title": "Jornal Candeias",
+      "slug": "jornal-candeias",
+      "description": "Portal regional de notícias com editoria e publicações sobre São Francisco do Conde e outros municípios da região.",
+      "sourceType": "Portal de notícias",
+      "coverage": "Candeias, São Francisco do Conde e Região Metropolitana de Salvador",
+      "website": "https://jornalcandeias.com.br/municipios",
+      "sourceUrl": "https://jornalcandeias.com.br/municipios",
+      "order": 2
+    },
+    {
+      "title": "Bahia Recôncavo",
+      "slug": "bahia-reconcavo",
+      "description": "Veículo regional com cobertura jornalística do Recôncavo Baiano, incluindo São Francisco do Conde.",
+      "sourceType": "Portal de notícias",
+      "coverage": "Recôncavo Baiano",
+      "website": "https://bahiareconcavo.com.br/",
+      "sourceUrl": "https://bahiareconcavo.com.br/institucional/",
+      "order": 3
+    },
+    {
+      "title": "Tribuna do Recôncavo",
+      "slug": "tribuna-do-reconcavo",
+      "description": "Portal regional com notícias e publicações sobre São Francisco do Conde e municípios do Recôncavo.",
+      "sourceType": "Portal de notícias",
+      "coverage": "Recôncavo Baiano",
+      "website": "https://tribunadoreconcavo.com/category/sao-francisco-do-conde/",
+      "sourceUrl": "https://tribunadoreconcavo.com/category/sao-francisco-do-conde/",
+      "order": 4
+    },
+    {
+      "title": "Bahia Notícias — São Francisco do Conde",
+      "slug": "bahia-noticias-sao-francisco-do-conde",
+      "description": "Acompanhe matérias e notícias relacionadas ao município publicadas pelo portal Bahia Notícias.",
+      "sourceType": "Portal de notícias",
+      "coverage": "Bahia",
+      "website": "https://www.bahianoticias.com.br/tags/sao-francisco-do-conde",
+      "sourceUrl": "https://www.bahianoticias.com.br/tags/sao-francisco-do-conde",
+      "order": 5
+    },
+    {
+      "title": "G1 Bahia",
+      "slug": "g1-bahia",
+      "description": "Acompanhe notícias da Bahia, incluindo acontecimentos estaduais, economia, serviços e atualidades.",
+      "sourceType": "Portal de notícias",
+      "coverage": "Bahia",
+      "website": "https://g1.globo.com/ba/bahia/",
+      "sourceUrl": "https://g1.globo.com/ba/bahia/",
+      "order": 6
+    }
+  ],
+  "alerts": []
+}

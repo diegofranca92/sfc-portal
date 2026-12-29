@@ -1,0 +1,30 @@
+
+[
+  {
+    "title": "SIGA Atlântico",
+    "slug": "siga-atlantico",
+    "description": "Consulte informações sobre transporte, horários, previsão de chegada e serviços de cartão.",
+    "categorySlug": "transporte",
+    "operator": "SIGA Atlântico",
+    "serviceType": "Consulta de transporte",
+    "origin": "São Francisco do Conde",
+    "website": "https://sigatransporte.com.br/",
+    "scheduleUrl": "https://sigatransporte.com.br/",
+    "sourceUrl": "https://sigatransporte.com.br/",
+    "order": 1
+  },
+  {
+    "title": "Atlântico Transportes",
+    "slug": "atlantico-transportes",
+    "description": "Consulte informações institucionais e operações de transporte da empresa.",
+    "categorySlug": "transporte",
+    "operator": "Atlântico Transportes",
+    "serviceType": "Transporte coletivo",
+    "origin": "São Francisco do Conde e região",
+    "website": "https://atlanticotransportes.com.br/operacoes/",
+    "scheduleUrl": "https://atlanticotransportes.com.br/operacoes/",
+    "sourceUrl": "https://atlanticotransportes.com.br/operacoes/",
+    "information": "Confirme linhas e horários diretamente com a operadora antes de viajar.",
+    "order": 2
+  }
+]
