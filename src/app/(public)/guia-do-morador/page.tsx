@@ -216,12 +216,14 @@ function SectionHeading({
   return (
     <div className='max-w-2xl'>
       <SectionEyebrow light={light}>{eyebrow}</SectionEyebrow>
+
       <h2
         className={`mt-2 font-display text-3xl leading-tight sm:text-4xl ${
           light ? 'text-white' : 'text-primary'
         }`}>
         {title}
       </h2>
+
       {description && (
         <p
           className={`mt-3 max-w-xl text-sm leading-7 ${
@@ -246,17 +248,20 @@ function ServiceFeature({ item, index }: { item: GuideItem; index: number }) {
       <div className='min-w-0'>
         <div className='flex flex-wrap items-center gap-2'>
           <h3 className='font-semibold text-base-content'>{item.title}</h3>
+
           {item.featured && (
             <span className='rounded-full bg-[#C49A50]/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#876326]'>
               Destaque
             </span>
           )}
         </div>
+
         {item.institution && (
           <p className='mt-1 text-xs font-semibold text-secondary'>
             {item.institution}
           </p>
         )}
+
         <p className='mt-2 line-clamp-2 text-sm leading-6 text-base-content/60'>
           {item.description}
         </p>
@@ -286,6 +291,7 @@ function CourseCard({ item }: { item: GuideItem }) {
         <span className='rounded-full bg-white/70 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-[#876326]'>
           {item.type || 'Formação'}
         </span>
+
         <GraduationCap size={21} className='text-[#98733A]' />
       </div>
 
@@ -324,6 +330,7 @@ function TransportCard({ item }: { item: GuideItem }) {
         <span className='rounded-full bg-[#D8B879]/15 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-[#D8B879]'>
           {item.serviceType || item.type || 'Mobilidade'}
         </span>
+
         <BusFront size={20} className='text-[#D8B879]' />
       </div>
 
@@ -367,9 +374,11 @@ function UtilityRow({ item }: { item: GuideItem }) {
         <h3 className='text-sm font-semibold text-base-content'>
           {item.title}
         </h3>
+
         <p className='mt-1 line-clamp-2 text-xs leading-5 text-base-content/55'>
           {item.description}
         </p>
+
         {item.institution && (
           <p className='mt-1 text-[11px] font-medium text-secondary'>
             {item.institution}
@@ -385,6 +394,7 @@ function UtilityRow({ item }: { item: GuideItem }) {
             {item.phone}
           </a>
         )}
+
         {href && isSafeExternalUrl(href) && (
           <ExternalLinkAction href={href} subtle>
             Acessar
@@ -404,10 +414,12 @@ function SourceCard({ item }: { item: GuideItem }) {
         <span className='text-[9px] font-bold uppercase tracking-[0.16em] text-[#D8B879]'>
           {item.sourceType || 'Canal de informação'}
         </span>
+
         <Newspaper size={18} className='text-white/45' />
       </div>
 
       <h3 className='mt-5 font-display text-xl text-white'>{item.title}</h3>
+
       <p className='mt-2 flex-1 text-sm leading-6 text-white/60'>
         {item.description}
       </p>
@@ -440,10 +452,19 @@ export default function GuiaDoMoradorPage() {
     sources: [],
     alerts: []
   })
+
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('todos')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+
+  // O horário só é calculado no navegador, depois da montagem.
+  // Isso evita o uso instável de Date.now() durante o prerender.
+  const [currentTime, setCurrentTime] = useState<number | null>(null)
+
+  useEffect(() => {
+    setCurrentTime(Date.now())
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -473,9 +494,13 @@ export default function GuiaDoMoradorPage() {
           alerts: Array.isArray(payload.alerts) ? payload.alerts : []
         })
       } catch {
-        if (active) setLoadError(true)
+        if (active) {
+          setLoadError(true)
+        }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
@@ -536,16 +561,23 @@ export default function GuiaDoMoradorPage() {
     [data.sources]
   )
 
+  // Sem currentTime, nenhum aviso é avaliado durante o prerender.
   const activeAlerts = useMemo(() => {
-    const now = Date.now()
+    if (currentTime === null) {
+      return []
+    }
 
     return (data.alerts ?? []).filter(item => {
       const start = item.startsAt ? new Date(item.startsAt).getTime() : 0
+
       const end = item.endsAt ? new Date(item.endsAt).getTime() : Infinity
 
-      return (!start || start <= now) && end >= now
+      const validStart = Number.isFinite(start) ? start : 0
+      const validEnd = Number.isFinite(end) ? end : Infinity
+
+      return validStart <= currentTime && validEnd >= currentTime
     })
-  }, [data.alerts])
+  }, [data.alerts, currentTime])
 
   const isFiltering = search.trim().length > 0 || activeCategory !== 'todos'
 
@@ -604,9 +636,11 @@ export default function GuiaDoMoradorPage() {
   function selectCategory(slug: string) {
     setActiveCategory(slug)
     setSearch('')
-    document
-      .getElementById('guide-results')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+    document.getElementById('guide-results')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    })
   }
 
   function clearFilters() {
@@ -650,11 +684,13 @@ export default function GuiaDoMoradorPage() {
                 <p className='font-display text-2xl leading-snug text-white sm:text-3xl'>
                   Informação perto de você. Mais facilidade para viver a cidade.
                 </p>
+
                 <p className='mt-4 text-xs leading-6 text-white/45'>
                   Um guia independente, organizado para aproximar moradores dos
                   serviços, instituições e oportunidades disponíveis.
                 </p>
               </div>
+
               <div className='mt-8 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#D8B879]'>
                 <span className='h-px w-8 bg-[#D8B879]' />
                 Guia do Morador · SFC
@@ -671,6 +707,7 @@ export default function GuiaDoMoradorPage() {
 
             <div className='flex min-h-[62px] items-center gap-3 rounded-xl bg-white p-2 pl-4 text-[#292A26] shadow-2xl shadow-black/15'>
               <Search size={20} className='shrink-0 text-primary/60' />
+
               <input
                 id='guide-search'
                 type='search'
@@ -689,6 +726,7 @@ export default function GuiaDoMoradorPage() {
                 placeholder='Emprego, curso, ônibus, atendimento...'
                 className='min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#292A26]/40'
               />
+
               {search && (
                 <button
                   type='button'
@@ -697,6 +735,7 @@ export default function GuiaDoMoradorPage() {
                   Limpar
                 </button>
               )}
+
               <button
                 type='button'
                 onClick={() =>
@@ -709,6 +748,7 @@ export default function GuiaDoMoradorPage() {
                 <ArrowRight size={19} />
               </button>
             </div>
+
             <p className='mt-3 text-[11px] text-white/40'>
               Busque por assunto, instituição, localidade ou tipo de serviço.
             </p>
@@ -725,11 +765,15 @@ export default function GuiaDoMoradorPage() {
                   onClick={() => selectCategory(item.slug)}
                   className={`group flex items-center gap-3 py-5 text-left transition hover:text-[#D8B879] ${
                     index % 2 === 0 ? 'pr-3' : 'pl-3 sm:pl-5'
-                  } ${index < 2 ? 'border-b border-white/10 sm:border-b-0' : ''} ${
+                  } ${
+                    index < 2 ? 'border-b border-white/10 sm:border-b-0' : ''
+                  } ${
                     index > 0 ? 'sm:border-l sm:border-white/10 sm:pl-5' : ''
                   }`}>
                   <Icon size={20} className='shrink-0 text-[#D8B879]' />
+
                   <span className='text-sm font-semibold'>{item.label}</span>
+
                   <ArrowUpRight
                     size={14}
                     className='ml-auto text-white/35 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#D8B879]'
@@ -749,12 +793,14 @@ export default function GuiaDoMoradorPage() {
               <CircleHelp size={15} />
               Avisos importantes
             </div>
+
             <div className='mt-3 grid gap-3 md:grid-cols-2'>
               {activeAlerts.map(alert => (
                 <article
                   key={alert.id}
                   className='border-l-2 border-amber-500 pl-3'>
                   <h2 className='text-sm font-bold'>{alert.title}</h2>
+
                   <p className='mt-1 text-xs leading-5 text-[#5E4215]/75'>
                     {alert.description}
                   </p>
@@ -773,6 +819,7 @@ export default function GuiaDoMoradorPage() {
             title='Por onde você quer começar?'
             description='Escolha um assunto e encontre informações organizadas para facilitar sua busca.'
           />
+
           <button
             type='button'
             onClick={clearFilters}
@@ -792,6 +839,7 @@ export default function GuiaDoMoradorPage() {
               const Icon =
                 ICONS[category.slug] ||
                 FALLBACK_ICONS[index % FALLBACK_ICONS.length]
+
               const selected = activeCategory === category.slug
 
               return (
@@ -812,9 +860,11 @@ export default function GuiaDoMoradorPage() {
                     }`}>
                     <Icon size={19} />
                   </span>
+
                   <span className='mt-5 block text-sm font-bold'>
                     {category.title}
                   </span>
+
                   <span
                     className={`mt-1 block line-clamp-2 text-[10px] leading-4 ${
                       selected ? 'text-white/65' : 'text-base-content/45'
@@ -828,7 +878,7 @@ export default function GuiaDoMoradorPage() {
         )}
       </section>
 
-      {/* Resultados: só aparece quando há busca ou categoria selecionada */}
+      {/* Resultados */}
       {isFiltering && (
         <section
           id='guide-results'
@@ -837,12 +887,14 @@ export default function GuiaDoMoradorPage() {
             <div className='flex flex-wrap items-end justify-between gap-4'>
               <div>
                 <SectionEyebrow>Resultado da sua busca</SectionEyebrow>
+
                 <h2 className='mt-2 font-display text-3xl text-primary'>
                   {search.trim()
-                    ? `Encontramos estas informações`
+                    ? 'Encontramos estas informações'
                     : categories.find(item => item.slug === activeCategory)
                         ?.title || 'Informações'}
                 </h2>
+
                 <p className='mt-2 text-xs text-base-content/55'>
                   {filteredServices.length + filteredTransport.length}{' '}
                   {filteredServices.length + filteredTransport.length === 1
@@ -876,6 +928,7 @@ export default function GuiaDoMoradorPage() {
                             item.categoryName ||
                             'Informação'}
                         </span>
+
                         {item.featured && (
                           <span className='text-[9px] font-bold uppercase tracking-wider text-[#98733A]'>
                             Destaque
@@ -886,6 +939,7 @@ export default function GuiaDoMoradorPage() {
                       <h3 className='mt-4 font-semibold text-base-content'>
                         {item.title}
                       </h3>
+
                       <p className='mt-2 flex-1 text-sm leading-6 text-base-content/60'>
                         {item.description}
                       </p>
@@ -921,9 +975,11 @@ export default function GuiaDoMoradorPage() {
                   size={27}
                   className='mx-auto text-base-content/30'
                 />
+
                 <h3 className='mt-3 font-semibold text-base-content'>
                   Não encontramos esse conteúdo
                 </h3>
+
                 <p className='mt-1 text-sm text-base-content/55'>
                   Experimente outra palavra ou escolha uma categoria diferente.
                 </p>
@@ -933,7 +989,7 @@ export default function GuiaDoMoradorPage() {
         </section>
       )}
 
-      {/* Visão inicial: oportunidades */}
+      {/* Oportunidades */}
       {!isFiltering && employmentItems.length > 0 && (
         <section className='border-y border-base-300 bg-[#F4F1E9]'>
           <div className='mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16 lg:px-10'>
@@ -943,6 +999,7 @@ export default function GuiaDoMoradorPage() {
                 title='Novos caminhos começam com uma oportunidade.'
                 description='Acompanhe iniciativas, plataformas e oportunidades profissionais na cidade, no Recôncavo e em toda a Bahia.'
               />
+
               <button
                 type='button'
                 onClick={() => selectCategory('emprego')}
@@ -970,6 +1027,7 @@ export default function GuiaDoMoradorPage() {
               title='Aprender também transforma a cidade.'
               description='Cursos, capacitações e plataformas para desenvolver habilidades e abrir novas possibilidades.'
             />
+
             <button
               type='button'
               onClick={() => selectCategory('cursos')}
@@ -991,6 +1049,7 @@ export default function GuiaDoMoradorPage() {
       {!isFiltering && transportItems.length > 0 && (
         <section className='relative overflow-hidden bg-[#102E29] text-white'>
           <div className='pointer-events-none absolute -right-20 -top-24 size-80 rounded-full border border-white/10' />
+
           <div className='pointer-events-none absolute -bottom-40 left-1/3 size-96 rounded-full bg-[#C49A50]/[0.07] blur-3xl' />
 
           <div className='relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10'>
@@ -1001,6 +1060,7 @@ export default function GuiaDoMoradorPage() {
                 description='Consulte informações sobre transporte e opções de deslocamento entre São Francisco do Conde e a região.'
                 light
               />
+
               <button
                 type='button'
                 onClick={() => selectCategory('transporte')}
@@ -1019,7 +1079,7 @@ export default function GuiaDoMoradorPage() {
         </section>
       )}
 
-      {/* Serviços e saúde em composição compacta */}
+      {/* Serviços e saúde */}
       {!isFiltering && (utilityItems.length > 0 || healthItems.length > 0) && (
         <section className='mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10'>
           <div className='grid gap-10 lg:grid-cols-2 lg:gap-16'>
@@ -1030,13 +1090,16 @@ export default function GuiaDoMoradorPage() {
                     eyebrow='Para resolver o dia a dia'
                     title='Serviços essenciais'
                   />
+
                   <Wrench size={23} className='mb-1 shrink-0 text-[#C49A50]' />
                 </div>
+
                 <div className='mt-5 border-t border-base-300'>
                   {utilityItems.slice(0, 5).map(item => (
                     <UtilityRow key={item.id} item={item} />
                   ))}
                 </div>
+
                 <button
                   type='button'
                   onClick={() => selectCategory('utilidades')}
@@ -1054,6 +1117,7 @@ export default function GuiaDoMoradorPage() {
                     eyebrow='Cuidado e bem-estar'
                     title='Saúde e atendimento'
                   />
+
                   <span className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white'>
                     <HeartPulse size={21} />
                   </span>
@@ -1068,9 +1132,11 @@ export default function GuiaDoMoradorPage() {
                         <h3 className='text-sm font-bold text-[#173F38]'>
                           {item.title}
                         </h3>
+
                         <p className='mt-1 text-xs leading-5 text-[#173F38]/60'>
                           {item.description}
                         </p>
+
                         <div className='mt-2 flex flex-wrap items-center gap-4'>
                           {item.phone && (
                             <a
@@ -1079,6 +1145,7 @@ export default function GuiaDoMoradorPage() {
                               {item.phone}
                             </a>
                           )}
+
                           {href && isSafeExternalUrl(href) && (
                             <ExternalLinkAction href={href} subtle>
                               Mais informações
@@ -1114,8 +1181,10 @@ export default function GuiaDoMoradorPage() {
                 description='Canais e veículos para acompanhar notícias de São Francisco do Conde, do Recôncavo e da Bahia.'
                 light
               />
+
               <div className='flex items-center gap-3 border-l border-white/15 pl-5 text-xs leading-6 text-white/50'>
                 <Newspaper size={24} className='shrink-0 text-[#D8B879]' />
+
                 <p>
                   Reunimos fontes externas para facilitar o acesso à informação.
                   A publicação e a apuração das notícias são de responsabilidade
@@ -1139,10 +1208,12 @@ export default function GuiaDoMoradorPage() {
           <div className='flex flex-col justify-between gap-4 sm:flex-row sm:items-end'>
             <div>
               <SectionEyebrow>Guarde estes contatos</SectionEyebrow>
+
               <h2 className='mt-2 font-display text-2xl text-primary sm:text-3xl'>
                 Em uma emergência, saiba a quem recorrer.
               </h2>
             </div>
+
             <span className='text-xs text-base-content/45'>
               Telefones de atendimento emergencial
             </span>
@@ -1162,15 +1233,19 @@ export default function GuiaDoMoradorPage() {
                       size={20}
                       className='text-primary transition group-hover:text-[#D8B879]'
                     />
+
                     <Phone
                       size={14}
                       className='text-base-content/25 group-hover:text-white/50'
                     />
                   </div>
+
                   <h3 className='mt-5 text-sm font-bold'>{contact.title}</h3>
+
                   <p className='mt-1 min-h-8 text-[10px] leading-4 text-base-content/50 group-hover:text-white/60'>
                     {contact.description}
                   </p>
+
                   <span className='mt-3 block font-display text-3xl text-primary group-hover:text-[#D8B879]'>
                     {contact.number}
                   </span>
@@ -1184,6 +1259,7 @@ export default function GuiaDoMoradorPage() {
       {/* Fechamento identitário */}
       <section className='relative overflow-hidden bg-[#102E29] text-white'>
         <div className='pointer-events-none absolute -right-20 -top-28 size-80 rounded-full border border-white/10' />
+
         <div className='mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10'>
           <div className='grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center'>
             <div className='max-w-2xl'>
@@ -1191,10 +1267,12 @@ export default function GuiaDoMoradorPage() {
                 <Sparkles size={14} />
                 Um guia feito para fazer parte
               </div>
+
               <h2 className='mt-4 font-display text-3xl leading-tight sm:text-4xl'>
                 Conhecer os caminhos também é uma forma de cuidar da nossa
                 cidade.
               </h2>
+
               <p className='mt-4 text-sm leading-7 text-white/60'>
                 Este espaço reúne informações para aproximar os moradores dos
                 serviços, oportunidades e iniciativas que fazem parte da vida em
@@ -1221,10 +1299,12 @@ export default function GuiaDoMoradorPage() {
               size={18}
               className='mt-0.5 shrink-0 text-primary/65'
             />
+
             <div>
               <h2 className='text-xs font-bold text-base-content'>
                 Sobre este Guia
               </h2>
+
               <p className='mt-1 max-w-4xl text-[11px] leading-5 text-base-content/50'>
                 O Guia do Morador é uma iniciativa independente do portal SFC —
                 A Joia do Recôncavo. Não representa a Prefeitura, a Câmara ou
@@ -1233,6 +1313,7 @@ export default function GuiaDoMoradorPage() {
                 deslocar ou tomar decisões, confirme as informações nos canais
                 responsáveis.
               </p>
+
               {loadError && (
                 <p className='mt-2 text-xs font-medium text-error'>
                   Não foi possível atualizar os dados agora. Tente novamente
