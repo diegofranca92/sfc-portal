@@ -3,7 +3,13 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import {
+  ArrowUpRight,
+  BookOpen,
+  Compass,
+  Menu,
+  X
+} from 'lucide-react'
 
 import { PUBLIC_NAVIGATION } from '@/lib/constants/site'
 import { cn } from '@/lib/utils'
@@ -12,6 +18,20 @@ const NAVIGATION = [
   ...PUBLIC_NAVIGATION.filter(item => item.href !== '/blog'),
   { label: 'Blog', href: '/blog' }
 ]
+
+const FEATURED_ITEMS: Record<
+  string,
+  { icon: typeof BookOpen; description: string }
+> = {
+  '/blog': {
+    icon: BookOpen,
+    description: 'Histórias, notícias e conteúdos'
+  },
+  '/guia-do-morador': {
+    icon: Compass,
+    description: 'Serviços, oportunidades e informações úteis'
+  }
+}
 
 export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false)
@@ -79,30 +99,61 @@ export function MobileNavigation() {
               </p>
             </div>
 
-            <nav aria-label="Navegação mobile" className="flex flex-col">
-              {NAVIGATION.map((item, index) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMenu}
-                  className="group flex min-h-[64px] items-center justify-between border-b border-[#173F38]/15 py-4 text-[#292A26] transition-colors hover:text-[#173F38]"
-                >
-                  <span className="flex items-center gap-4">
-                    <span className="w-5 text-[10px] font-semibold text-[#A75A42]">
-                      {String(index + 1).padStart(2, '0')}
+            <nav aria-label="Navegação mobile" className="flex flex-col gap-1">
+              {NAVIGATION.map((item, index) => {
+                const featured = FEATURED_ITEMS[item.href]
+                const Icon = featured?.icon
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMenu}
+                    className={cn(
+                      'group flex min-h-[64px] items-center justify-between border-b py-4 transition-colors',
+                      featured
+                        ? 'my-1 rounded-xl border border-[#173F38]/10 bg-[#173F38]/[0.045] px-3'
+                        : 'border-[#173F38]/15'
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-4">
+                      <span className="w-5 shrink-0 text-[10px] font-semibold text-[#A75A42]">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+
+                      <span className="min-w-0">
+                        <span
+                          className={cn(
+                            'flex items-center gap-2 font-display text-2xl',
+                            featured
+                              ? 'font-semibold text-[#173F38]'
+                              : 'text-[#292A26]'
+                          )}
+                        >
+                          {Icon && (
+                            <Icon
+                              size={18}
+                              className="shrink-0 text-[#A77E3C]"
+                            />
+                          )}
+                          {item.label}
+                        </span>
+
+                        {featured && (
+                          <span className="mt-1 block text-[11px] text-[#173F38]/60">
+                            {featured.description}
+                          </span>
+                        )}
+                      </span>
                     </span>
 
-                    <span className="font-display text-2xl">
-                      {item.label}
-                    </span>
-                  </span>
-
-                  <ArrowUpRight
-                    size={19}
-                    className="shrink-0 -translate-x-1 opacity-35 transition-all group-hover:translate-x-0 group-hover:opacity-100"
-                  />
-                </Link>
-              ))}
+                    <ArrowUpRight
+                      size={19}
+                      className="shrink-0 text-[#173F38]/45 transition-all group-hover:translate-x-0.5 group-hover:text-[#173F38]"
+                    />
+                  </Link>
+                )
+              })}
             </nav>
 
             <div className="mt-auto border-t border-[#173F38]/15 pt-7">
