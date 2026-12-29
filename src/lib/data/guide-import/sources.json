@@ -1,0 +1,14 @@
+
+[
+  {
+    "title": "SFC Repórter",
+    "slug": "sfc-reporter",
+    "description": "Acompanhe notícias, acontecimentos e informações locais de São Francisco do Conde.",
+    "categorySlug": "noticias",
+    "sourceType": "Rede social",
+    "coverage": "São Francisco do Conde",
+    "instagram": "https://www.instagram.com/sfcreporterbahia/",
+    "sourceUrl": "https://www.instagram.com/sfcreporterbahia/",
+    "order": 1
+  }
+]

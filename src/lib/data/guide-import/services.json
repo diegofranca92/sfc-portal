@@ -1,0 +1,85 @@
+
+[
+  {
+    "title": "SineBahia — vagas de emprego",
+    "slug": "sinebahia-vagas-emprego",
+    "description": "Consulte oportunidades de trabalho, orientações e serviços de intermediação de mão de obra.",
+    "categorySlug": "emprego",
+    "type": "Emprego",
+    "institution": "SineBahia",
+    "website": "https://www.ba.gov.br/trabalho",
+    "applicationUrl": "https://www.ba.gov.br/trabalho",
+    "sourceUrl": "https://www.ba.gov.br/trabalho",
+    "featured": true,
+    "order": 1
+  },
+  {
+    "title": "Acelen — oportunidades profissionais",
+    "slug": "acelen-oportunidades",
+    "description": "Acesse os canais institucionais da empresa responsável pela Refinaria de Mataripe e consulte informações sobre oportunidades profissionais.",
+    "categorySlug": "emprego",
+    "type": "Carreiras",
+    "institution": "Acelen",
+    "website": "https://www.acelen.com.br/",
+    "applicationUrl": "https://www.acelen.com.br/",
+    "sourceUrl": "https://www.acelen.com.br/",
+    "featured": true,
+    "order": 2
+  },
+  {
+    "title": "Braskem — oportunidades profissionais",
+    "slug": "braskem-oportunidades",
+    "description": "Consulte os canais institucionais da empresa e suas oportunidades profissionais.",
+    "categorySlug": "emprego",
+    "type": "Carreiras",
+    "institution": "Braskem",
+    "website": "https://www.braskem.com.br/",
+    "applicationUrl": "https://www.braskem.com.br/",
+    "sourceUrl": "https://www.braskem.com.br/",
+    "order": 3
+  },
+  {
+    "title": "Embasa — atendimento",
+    "slug": "embasa-atendimento",
+    "description": "Acesse os canais de atendimento para assuntos relacionados ao abastecimento de água e esgotamento sanitário.",
+    "categorySlug": "utilidades",
+    "type": "Abastecimento de água",
+    "institution": "Embasa",
+    "website": "https://www.embasa.ba.gov.br/",
+    "sourceUrl": "https://www.embasa.ba.gov.br/",
+    "order": 1
+  },
+  {
+    "title": "Neoenergia Coelba",
+    "slug": "neoenergia-coelba",
+    "description": "Consulte os canais de atendimento para energia elétrica, falta de energia e demais serviços da distribuidora.",
+    "categorySlug": "utilidades",
+    "type": "Energia elétrica",
+    "institution": "Neoenergia Coelba",
+    "website": "https://www.neoenergia.com/web/bahia",
+    "phone": "116",
+    "sourceUrl": "https://www.neoenergia.com/web/bahia",
+    "order": 2
+  },
+  {
+    "title": "Serviços de São Francisco do Conde",
+    "slug": "servicos-prefeitura-sao-francisco-do-conde",
+    "description": "Consulte os canais municipais para informações sobre serviços, programas e atendimentos.",
+    "categorySlug": "utilidades",
+    "type": "Serviços municipais",
+    "institution": "Prefeitura de São Francisco do Conde",
+    "website": "https://novo.saofranciscodoconde.ba.gov.br/",
+    "sourceUrl": "https://novo.saofranciscodoconde.ba.gov.br/",
+    "order": 3
+  },
+  {
+    "title": "Telefones de emergência",
+    "slug": "telefones-emergencia",
+    "description": "Contatos nacionais para urgências médicas, emergências policiais, salvamentos e ocorrências com energia elétrica.",
+    "categorySlug": "saude",
+    "type": "Emergência",
+    "institution": "Serviços de emergência",
+    "information": "SAMU: 192. Polícia Militar: 190. Corpo de Bombeiros: 193. Neoenergia Coelba: 116.",
+    "order": 1
+  }
+]

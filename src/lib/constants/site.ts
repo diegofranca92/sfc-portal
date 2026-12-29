@@ -1,9 +1,8 @@
-
 export const SITE_CONFIG = {
   name: 'SFC — Minha Joia',
   shortName: 'SFC',
   description:
-    'Turismo, cultura, história, informação e serviços úteis em São Francisco do Conde.',
+    'Turismo, cultura, história e experiências em São Francisco do Conde.',
   location: 'São Francisco do Conde, Bahia, Brasil',
   language: 'pt-BR'
 }
@@ -12,16 +11,6 @@ export const PUBLIC_NAVIGATION = [
   {
     label: 'Início',
     href: '/'
-  },
-  {
-    label: 'Guia do Morador',
-    href: '/guia-do-morador',
-    featured: true
-  },
-  {
-    label: 'Blog',
-    href: '/blog',
-    featured: true
   },
   {
     label: 'Turismo',
@@ -35,6 +24,7 @@ export const PUBLIC_NAVIGATION = [
     label: 'Eventos',
     href: '/eventos'
   },
+
   {
     label: 'História',
     href: '/historia'
@@ -42,6 +32,10 @@ export const PUBLIC_NAVIGATION = [
   {
     label: 'Sobre',
     href: '/sobre'
+  },
+  {
+    label: 'Guia do Morador',
+    href: '/guia-do-morador'
   }
 ]
 
@@ -72,16 +66,6 @@ export const ADMIN_NAVIGATION = [
     icon: 'calendar-days'
   },
   {
-    label: 'Artigos',
-    href: '/admin/blog',
-    icon: 'newspaper'
-  },
-  {
-    label: 'Guia do Morador',
-    href: '/admin/guia-do-morador',
-    icon: 'compass'
-  },
-  {
     label: 'História e patrimônio',
     href: '/admin/historia',
     icon: 'landmark'
@@ -90,6 +74,11 @@ export const ADMIN_NAVIGATION = [
     label: 'Galeria',
     href: '/admin/galeria',
     icon: 'image'
+  },
+  {
+    label: 'Guia do Morador',
+    href: '/admin/guia-do-morador',
+    icon: 'compass'
   },
   {
     label: 'Configurações',

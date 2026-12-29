@@ -1,0 +1,51 @@
+
+[
+  {
+    "title": "Emprego e renda",
+    "slug": "emprego",
+    "description": "Vagas, oportunidades profissionais e serviços de intermediação de mão de obra.",
+    "icon": "briefcase-business",
+    "color": "#173f38",
+    "order": 1
+  },
+  {
+    "title": "Cursos e qualificação",
+    "slug": "cursos",
+    "description": "Cursos, capacitação e oportunidades de formação profissional.",
+    "icon": "graduation-cap",
+    "color": "#244a68",
+    "order": 2
+  },
+  {
+    "title": "Saúde",
+    "slug": "saude",
+    "description": "Atendimento, orientações e serviços de saúde.",
+    "icon": "heart-pulse",
+    "color": "#b45f55",
+    "order": 3
+  },
+  {
+    "title": "Transporte",
+    "slug": "transporte",
+    "description": "Linhas, operadores e informações para deslocamento.",
+    "icon": "bus-front",
+    "color": "#244a68",
+    "order": 4
+  },
+  {
+    "title": "Utilidades",
+    "slug": "utilidades",
+    "description": "Água, energia elétrica e serviços essenciais.",
+    "icon": "wrench",
+    "color": "#173f38",
+    "order": 5
+  },
+  {
+    "title": "Notícias e informação",
+    "slug": "noticias",
+    "description": "Canais de notícias e informações locais e regionais.",
+    "icon": "newspaper",
+    "color": "#c49a50",
+    "order": 6
+  }
+]
