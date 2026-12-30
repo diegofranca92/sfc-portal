@@ -1,69 +1,59 @@
+import type { AttractionCategory } from '@/types/attraction'
 
-import type {
-  AttractionCategory,
-} from "@/types/attraction";
-
-import type {
-  CulturalCategory,
-} from "@/types/cultural-group";
+import type { CulturalCategory } from '@/types/cultural-group'
 
 import type {
   AttractionPortalSource,
+  CulturalGroupPortalContent,
   CulturalGroupPortalSource,
   PortalGalleryImage,
-  PortalViewContent,
-} from "@/types/portal-view";
+  PortalViewContent
+} from '@/types/portal-view'
 
-const ATTRACTION_CATEGORY_LABELS: Record<
-  AttractionCategory,
-  string
-> = {
-  island: "Ilhas e paisagens",
-  beach: "Praias",
-  historical: "Patrimônio histórico",
-  religious: "Patrimônio religioso",
-  nature: "Natureza",
-  viewpoint: "Paisagens e mirantes",
-  experience: "Experiências",
-  other: "Outros atrativos",
-};
+const ATTRACTION_CATEGORY_LABELS: Record<AttractionCategory, string> = {
+  island: 'Ilhas e paisagens',
+  beach: 'Praias',
+  historical: 'Patrimônio histórico',
+  religious: 'Patrimônio religioso',
+  nature: 'Natureza',
+  viewpoint: 'Paisagens e mirantes',
+  experience: 'Experiências',
+  other: 'Outros atrativos'
+}
 
-const CULTURAL_CATEGORY_LABELS: Record<
-  CulturalCategory,
-  string
-> = {
-  capoeira: "Capoeira",
-  samba: "Samba de roda",
-  charanga: "Charangas",
-  dance: "Dança",
-  music: "Música",
-  religious: "Religiosidade",
-  craft: "Artesanato",
-  traditional: "Tradições",
-  other: "Outras expressões",
-};
+const CULTURAL_CATEGORY_LABELS: Record<CulturalCategory, string> = {
+  capoeira: 'Capoeira',
+  samba: 'Samba de roda',
+  charanga: 'Charangas',
+  dance: 'Dança',
+  music: 'Música',
+  religious: 'Religiosidade',
+  craft: 'Artesanato',
+  traditional: 'Tradições',
+  other: 'Outras expressões'
+}
 
 function adaptGallery(
   images: {
-    url: string;
-    alt: string;
-    caption?: string;
-    credit?: string;
-  }[] = [],
+    url: string
+    alt: string
+    caption?: string
+    credit?: string
+  }[] = []
 ): PortalGalleryImage[] {
-  return images.map((image) => ({
+  return images.map(image => ({
     src: image.url,
     alt: image.alt,
     caption: image.caption,
-    credit: image.credit,
-  }));
+    credit: image.credit
+  }))
 }
 
 export function adaptAttraction(
-  item: AttractionPortalSource,
+  item: AttractionPortalSource
 ): PortalViewContent {
-  const address = item.location?.address;
-  const neighborhood = item.location?.neighborhood;
+  const address = item.location?.address
+  const neighborhood = item.location?.neighborhood
 
   return {
     id: item.id,
@@ -72,8 +62,7 @@ export function adaptAttraction(
 
     category: item.category,
     categoryLabel:
-      item.categoryLabel ??
-      ATTRACTION_CATEGORY_LABELS[item.category],
+      item.categoryLabel ?? ATTRACTION_CATEGORY_LABELS[item.category],
 
     excerpt: item.excerpt,
     description: item.description,
@@ -87,19 +76,19 @@ export function adaptAttraction(
     visitingInformation: item.visitingInformation,
     howToGetThere: item.howToGetThere,
 
-    published: item.status === "published",
+    published: item.status === 'published',
 
     featured: item.featured,
     featuredOrder: item.featuredOrder,
 
-    relatedSlugs: item.relatedSlugs,
-  };
+    relatedSlugs: item.relatedSlugs
+  }
 }
 
 export function adaptCulturalGroup(
-  item: CulturalGroupPortalSource,
-): PortalViewContent {
-  const presentation = item.presentation;
+  item: CulturalGroupPortalSource
+): CulturalGroupPortalContent {
+  const presentation = item.presentation
 
   return {
     id: item.id,
@@ -108,8 +97,7 @@ export function adaptCulturalGroup(
 
     category: item.category,
     categoryLabel:
-      presentation?.categoryLabel ??
-      CULTURAL_CATEGORY_LABELS[item.category],
+      presentation?.categoryLabel ?? CULTURAL_CATEGORY_LABELS[item.category],
 
     excerpt: item.excerpt,
     description: item.description,
@@ -117,54 +105,55 @@ export function adaptCulturalGroup(
     coverImage: item.coverImage.url,
     gallery: adaptGallery(item.gallery),
 
-    location:
-      presentation?.location ??
-      item.neighborhood,
+    location: presentation?.location ?? item.neighborhood,
 
     address: presentation?.address,
 
-    visitingInformation:
-      presentation?.visitingInformation,
+    visitingInformation: presentation?.visitingInformation,
 
-    howToGetThere:
-      presentation?.howToGetThere,
+    howToGetThere: presentation?.howToGetThere,
 
-    published: item.status === "published",
+    // Dados específicos do grupo cultural.
+    history: item.history,
+    activities: item.activities ?? [],
+    neighborhood: item.neighborhood,
+    foundedAt: item.foundedAt,
+
+    contact: item.contact,
+
+    socialLinks: item.socialLinks,
+
+    published: item.status === 'published',
 
     featured: item.featured,
     featuredOrder: item.featuredOrder,
 
-    relatedSlugs: presentation?.relatedSlugs,
-  };
+    relatedSlugs: presentation?.relatedSlugs
+  }
 }
 
 export function getPublishedPortalContent(
-  items: PortalViewContent[],
+  items: PortalViewContent[]
 ): PortalViewContent[] {
-  return items.filter((item) => item.published);
+  return items.filter(item => item.published)
 }
 
 export function findPortalContentBySlug(
   items: PortalViewContent[],
-  slug: string,
+  slug: string
 ): PortalViewContent | undefined {
-  return items.find(
-    (item) => item.slug === slug && item.published,
-  );
+  return items.find(item => item.slug === slug && item.published)
 }
 
 export function getRelatedPortalContent(
   item: PortalViewContent,
-  items: PortalViewContent[],
+  items: PortalViewContent[]
 ): PortalViewContent[] {
   if (!item.relatedSlugs?.length) {
-    return [];
+    return []
   }
 
   return item.relatedSlugs
-    .map((slug) => findPortalContentBySlug(items, slug))
-    .filter(
-      (related): related is PortalViewContent =>
-        related !== undefined,
-    );
+    .map(slug => findPortalContentBySlug(items, slug))
+    .filter((related): related is PortalViewContent => related !== undefined)
 }

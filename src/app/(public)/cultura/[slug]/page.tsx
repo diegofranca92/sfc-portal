@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { ContentDetail } from '@/components/public/content'
+import { CulturalGroupDetail } from '@/components/public/content/cultural-group-detail'
 import { getCultureContent } from '@/lib/data/portal-content'
 
 export const instant = false
@@ -20,13 +20,18 @@ export async function generateMetadata({
 
   if (!item) {
     return {
-      title: 'Conteúdo cultural não encontrado'
+      title: 'Grupo cultural não encontrado'
     }
   }
 
   return {
     title: item.title,
-    description: item.excerpt
+    description: item.excerpt,
+    openGraph: {
+      title: item.title,
+      description: item.excerpt,
+      images: item.coverImage ? [item.coverImage] : []
+    }
   }
 }
 
@@ -41,9 +46,8 @@ export default async function CultureDetailPage({
   }
 
   return (
-    <ContentDetail
+    <CulturalGroupDetail
       item={item}
-      relatedItems={[]}
       basePath='/cultura'
       sectionLabel='Cultura'
     />

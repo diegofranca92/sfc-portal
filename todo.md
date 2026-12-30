@@ -1,11 +1,11 @@
 ### TODO
 
 - [ ] Listar Grupos e Lugares que quero cadastrar de verdade pra pesquisar de pouquinho a cada dia
-- [ ] Criar mecanismo de novo usuário com permissoes de CRU(D), porem não de publicar pra que eu Revise - Incluir Eventos Principalmente
+- [x] Criar mecanismo de novo usuário com permissoes de CRU(D), porem não de publicar pra que eu Revise - Incluir Eventos Principalmente
 - [ ] Criar Area de Trabalho e Comerciantes com link no site, porém pra Outra aplicação fora com o Subdominio desse site
     - [ ] Essa portal seria um teste do Services Portal, já pegando a Localização de SFC, porém ja com escalibilidade pra outras cidades
-- [ ] Criar formato de Blog após o Cadastro externo - Definir tipos de conteudo (Histórias populares, contada pelo próprio povo de SFC)
-- [ ] No Blog, Portal comercial, e Conteudo do Site - Preciso ter niveis diferentes de Usuário pra me ajudar a gerenciar os conteudos do site, pra que eu Revise ou possiveis futuros integtrantes do projeto
+- [x] Criar formato de Blog após o Cadastro externo - Definir tipos de conteudo (Histórias populares, contada pelo próprio povo de SFC)
+- [x] No Blog, Portal comercial, e Conteudo do Site - Preciso ter niveis diferentes de Usuário pra me ajudar a gerenciar os conteudos do site, pra que eu Revise ou possiveis futuros integtrantes do projeto
 
 
 ### Novo Plano pra Recorrencia de acesso

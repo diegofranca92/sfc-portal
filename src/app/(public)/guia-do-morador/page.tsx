@@ -138,6 +138,24 @@ function getCategorySlug(item: GuideItem) {
   return item.categorySlug || item.categoryName || ''
 }
 
+/**
+ * Resolve a categoria das fontes de notícia.
+ * Alguns registros podem ter apenas categoryId, enquanto outros
+ * já possuem categorySlug ou categoryName.
+ */
+function getSourceCategorySlug(item: GuideItem, categories: GuideCategory[]) {
+  const category = categories.find(category => category.id === item.categoryId)
+
+  const value =
+    item.categorySlug ||
+    category?.slug ||
+    item.categoryName ||
+    category?.title ||
+    ''
+
+  return normalizeText(value).trim().replace(/\s+/g, '-')
+}
+
 function getItemHref(item: GuideItem) {
   return (
     item.applicationUrl ||
@@ -633,6 +651,31 @@ export default function GuiaDoMoradorPage() {
     })
   }, [transportItems, search, activeCategory])
 
+  const filteredSources = useMemo(() => {
+    const term = normalizeText(search.trim())
+
+    return sourceItems.filter(item => {
+      const matchesCategory =
+        activeCategory === 'todos' ||
+        getSourceCategorySlug(item, categories) === activeCategory
+
+      const searchable = normalizeText(
+        [
+          item.title,
+          item.description,
+          item.sourceType,
+          item.coverage,
+          item.categoryName,
+          item.institution
+        ]
+          .filter(Boolean)
+          .join(' ')
+      )
+
+      return matchesCategory && (!term || searchable.includes(term))
+    })
+  }, [sourceItems, categories, search, activeCategory])
+
   function selectCategory(slug: string) {
     setActiveCategory(slug)
     setSearch('')
@@ -896,8 +939,13 @@ export default function GuiaDoMoradorPage() {
                 </h2>
 
                 <p className='mt-2 text-xs text-base-content/55'>
-                  {filteredServices.length + filteredTransport.length}{' '}
-                  {filteredServices.length + filteredTransport.length === 1
+                  {filteredServices.length +
+                    filteredTransport.length +
+                    filteredSources.length}{' '}
+                  {filteredServices.length +
+                    filteredTransport.length +
+                    filteredSources.length ===
+                  1
                     ? 'resultado encontrado'
                     : 'resultados encontrados'}
                 </p>
@@ -912,7 +960,10 @@ export default function GuiaDoMoradorPage() {
               </button>
             </div>
 
-            {filteredServices.length + filteredTransport.length > 0 ? (
+            {filteredServices.length +
+              filteredTransport.length +
+              filteredSources.length >
+            0 ? (
               <div className='mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-3'>
                 {[...filteredServices, ...filteredTransport].map(item => {
                   const href = getItemHref(item)
@@ -962,6 +1013,49 @@ export default function GuiaDoMoradorPage() {
                         <div className='mt-4 border-t border-base-300 pt-4'>
                           <ExternalLinkAction href={href}>
                             Acessar informação
+                          </ExternalLinkAction>
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+
+                {filteredSources.map(item => {
+                  const href = getItemHref(item)
+
+                  return (
+                    <article
+                      key={`source-${item.id}`}
+                      className='flex min-h-[210px] flex-col rounded-xl border border-base-300 bg-base-100 p-5'>
+                      <div className='flex items-center justify-between gap-3'>
+                        <span className='rounded-full bg-primary/10 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-primary'>
+                          {item.sourceType || 'Canal de informação'}
+                        </span>
+
+                        <Newspaper
+                          size={18}
+                          className='shrink-0 text-secondary'
+                        />
+                      </div>
+
+                      <h3 className='mt-4 font-semibold text-base-content'>
+                        {item.title}
+                      </h3>
+
+                      <p className='mt-2 flex-1 text-sm leading-6 text-base-content/60'>
+                        {item.description}
+                      </p>
+
+                      {item.coverage && (
+                        <p className='mt-3 text-xs text-base-content/50'>
+                          Cobertura: {item.coverage}
+                        </p>
+                      )}
+
+                      {href && isSafeExternalUrl(href) && (
+                        <div className='mt-4 border-t border-base-300 pt-4'>
+                          <ExternalLinkAction href={href}>
+                            Acompanhar publicações
                           </ExternalLinkAction>
                         </div>
                       )}

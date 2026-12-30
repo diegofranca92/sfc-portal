@@ -7,11 +7,13 @@ import { CULTURAL_GROUPS } from '@/lib/data/cultural-groups'
 import { adminDb } from '@/lib/firebase/firebase-admin'
 
 import type {
-  CulturalGroupPortalSource,
-  PortalViewContent
+  CulturalGroupPortalContent,
+  CulturalGroupPortalSource
 } from '@/types/portal-view'
 
-export async function getPublicCulturalGroups(): Promise<PortalViewContent[]> {
+export async function getPublicCulturalGroups(): Promise<
+  CulturalGroupPortalContent[]
+> {
   await connection()
 
   const snapshot = await adminDb.collection('cultural-groups').get()
