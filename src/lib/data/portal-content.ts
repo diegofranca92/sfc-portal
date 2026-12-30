@@ -8,7 +8,11 @@ import { CULTURAL_GROUPS } from '@/lib/data/cultural-groups'
 import { getPublicTourismContent } from '@/lib/data/public-attractions'
 import { getPublicCulturalGroups } from '@/lib/data/public-cultural-groups'
 
-import type { PortalGalleryImage, PortalViewContent } from '@/types/portal-view'
+import type {
+  CulturalGroupPortalContent,
+  PortalGalleryImage,
+  PortalViewContent
+} from '@/types/portal-view'
 
 export type PortalContent = PortalViewContent
 
@@ -16,7 +20,7 @@ export type { PortalGalleryImage }
 
 export const TOURISM_CONTENT: PortalContent[] = ATTRACTIONS.map(adaptAttraction)
 
-export const CULTURE_CONTENT: PortalContent[] =
+export const CULTURE_CONTENT: CulturalGroupPortalContent[] =
   CULTURAL_GROUPS.map(adaptCulturalGroup)
 
 export async function getTourismContents(): Promise<PortalContent[]> {
@@ -31,13 +35,15 @@ export async function getTourismContent(
   return items.find(item => item.slug === slug && item.published)
 }
 
-export async function getCultureContents(): Promise<PortalContent[]> {
+export async function getCultureContents(): Promise<
+  CulturalGroupPortalContent[]
+> {
   return getPublicCulturalGroups()
 }
 
 export async function getCultureContent(
   slug: string
-): Promise<PortalContent | undefined> {
+): Promise<CulturalGroupPortalContent | undefined> {
   const items = await getPublicCulturalGroups()
 
   return items.find(item => item.slug === slug && item.published)

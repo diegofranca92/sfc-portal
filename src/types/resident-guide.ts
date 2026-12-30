@@ -12,15 +12,20 @@ export interface GuideRecord {
   title: string
   slug: string
   description: string
+
   categoryId?: string
+  categorySlug?: string
   categoryName?: string
+
   status: GuideStatus
   featured: boolean
   order: number
+
   createdAt?: string | null
   updatedAt?: string | null
   createdBy?: string
   updatedBy?: string
+
   [key: string]: unknown
 }
 

@@ -69,8 +69,12 @@ export function ContentGallery({ images }: ContentGalleryProps) {
         <Images size={19} className='text-[#173F38]' />
 
         <div>
-          <h2 className='font-display text-2xl text-[#173F38]'>
-            Galeria de imagens
+          <span className='text-[10px] font-bold uppercase tracking-[0.2em] text-[#A75A42]'>
+            Registros e momentos
+          </span>
+
+          <h2 className='mt-3 font-display text-2xl text-[#173F38] sm:text-3xl'>
+            Galeria cultural
           </h2>
 
           <p className='mt-1 text-xs text-[#292A26]/55'>
